@@ -1,0 +1,439 @@
+<!-- Wonder Robotics for Comuna: the partnership, the running order (build.py, noodle_box_source).
+
+     Jesse, 25 Nov 2026: the pitch is a test kitchen at 365 St Pauls Terrace, working with Tim and his chefs to develop
+     the concept in partnership: we bring the technology, they bring the hospitality; R&D first, then the first restaurant
+     fitted out, then scale. "we just take 5% gross", "5% of gross sales and there is an r and d component", "r and d is
+     50/50". The deck tells the story; a coffee quote for Newstead in two speeds on the open bench ("tabletop unit slow",
+     "the open top coffee is for the newstead and we can use the render we have"), then the taco machine built with his
+     chefs. "dont focus to much on the photos right now but the layout of the story".
+
+     It wears the Comuna deck's stylesheet (share), so the job's decks keep one look. Words only where they are facts.
+     Numbers not given yet are written as to confirm, never guessed: the two coffee prices and speeds, the R&D budget.
+     The 365 picture is our real room from the Matterport capture, sweep 118, with one bare R&D station edited in
+     (Higgsfield, 25 Nov, Jesse picked B). The Creek St picture is Tim's own concept render, until ours is made in it. -->
+
+<nav class="label" aria-label="Sections">
+      <a href="#" data-go="Comuna">Comuna</a><a href="#" data-go="Coffee at Newstead">Coffee</a><a href="#" data-go="The taco machine">Tacos</a><a href="#" data-go="The partnership">Partnership</a><a href="#" data-go="Wonder Robotics">Wonder</a>
+    </nav>
+
+<style>
+  .cp-two{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,4vw,96px);margin-top:clamp(24px,4vh,64px)}
+  .cp-opt{border-top:2px solid currentColor;padding-top:clamp(14px,2vh,28px)}
+  .cp-opt h3{font-weight:500;font-size:clamp(24px,2.6vw,56px);line-height:1.05;letter-spacing:-.02em;margin:0 0 .5em}
+  .cp-opt dl{display:grid;grid-template-columns:auto 1fr;gap:.4em 1.2em;margin:0;font-size:clamp(16px,1.35vw,30px)}
+  .cp-opt dt{font-family:var(--mono);text-transform:uppercase;letter-spacing:.06em;font-size:.75em;opacity:.72;align-self:baseline}
+  .cp-opt dd{margin:0}
+  .cp-steps{list-style:none;margin:clamp(24px,4vh,64px) 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.4vw,56px)}
+  .cp-steps li{border-top:2px solid currentColor;padding-top:clamp(12px,1.8vh,24px);font-size:clamp(17px,1.45vw,32px);line-height:1.2}
+  .cp-steps b{display:block;font-family:var(--mono);font-weight:500;font-size:.7em;letter-spacing:.06em;margin-bottom:.6em}
+  .cp-photo .plate img{object-fit:cover;object-position:var(--op,50% 50%);width:100%;height:100%}
+  .cm.dark .big-2{color:rgba(251,244,237,.78)}
+  .cp-tag{position:absolute;left:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;font-family:var(--mono);
+          font-size:clamp(12px,.9vw,18px);letter-spacing:.08em;text-transform:uppercase;color:#FBF4ED;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+  @media (max-width:820px){ .cp-two,.cp-steps{grid-template-columns:1fr} }
+</style>
+
+<!-- running order -->
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Comuna">
+  <div class="slide"><div class="in full poster cm-title cm-ext" style="--ground:#677B89;--ar:2.3704;--kw:1.5188;--Ar:1.8223;--cx:.5;--cy:.4998;--ty:50%">
+    <p class="lab cm-x">Wonder Robotics &times; Together Hospitality</p>
+    <svg class="cm-defs" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+      <filter id="cm-ink" color-interpolation-filters="sRGB">
+        <feColorMatrix type="matrix" values="0 0 0 0 0.2275  0 0 0 0 0.0824  0 0 0 0 0.0824  -0.6644 -2.235 -0.2256 0 2.875" result="ink"/>
+        <feComposite in="ink" in2="SourceGraphic" operator="in"/>
+      </filter>
+    </svg>
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/00-title.jpg" width="4860" height="2667" alt="COMUNA, and under it Tacos, Margs, Tunes, Robots, on Comuna's slate blue; beside it a robot mariachi in Comuna's pink sombrero plays a pink vihuela toward the name"></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The idea">
+  <div class="slide"><div class="in say-it cm dark">
+    <p class="lab r">Comuna and Wonder Robotics</p>
+    <h2 class="big r">You bring the hospitality. We bring the robots.</h2>
+    <p class="big-2 r">A test kitchen at 365 St Pauls Terrace, then the first robot taqueria.</p>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Coffee at Newstead">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#835E45;--ar:1.7778;--kw:1.3813;--Ar:2.3573;--cx:.6176;--cy:.5004;--ty:50%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/03-coffee.jpg" width="2652" height="1125" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines; beside it, the fork setting a rust cup on the lit grate, and a guest at 7 am taking her slate cup as the arm draws back"></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The coffee cart, the machine">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#DBDFEB;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/03-coffee-machine.jpg" width="3888" height="1600" alt="Concept: the coffee cart clean on blush, every part branded. 2 arms, about 0.6 m reach. About 1 min a latte, the maker's figure. Up to 60 cups an hour, to be timed"></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Two speeds">
+  <div class="slide"><div class="in say-it cm">
+    <p class="lab r">Coffee at Newstead, on the open bench</p>
+    <h2 class="big r">Two speeds.</h2>
+    <div class="cp-two r">
+      <div class="cp-opt"><h3>Tabletop</h3><dl><dt>Speed</dt><dd>Slower. Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd></dl></div>
+      <div class="cp-opt"><h3>Full speed</h3><dl><dt>Speed</dt><dd>Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd></dl></div>
+    </div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The taco machine">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#ECD1CF;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/11-casa-machine.jpg" width="3888" height="1600" alt="Concept: CASA's taco line clean on blush, the arm in Comuna pink. 6 m, one line along the glass. 150 to 250 tacos an hour, to be timed. About 90 s from order to the window. 9 heated pick-up doors"></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Built at 365">
+  <div class="slide"><div class="in full poster cm-poster cp-photo" style="--ground:#D8D4CE">
+    <div class="plate"><img src="{{root}}img/deck/comuna/partner/365-first-station.jpg" width="2048" height="1152" alt="Concept: our room at 365 St Pauls Terrace, the first taco station on castors as a bare stainless rig with its arm, a chef holding a tray of tortillas and an engineer at the open frame with a laptop"></div>
+    <p class="cp-tag">Concept</p>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The plan">
+  <div class="slide"><div class="in say-it cm">
+    <p class="lab r">The plan</p>
+    <h2 class="big r">Built at 365 with your chefs. Then your first shop.</h2>
+    <ol class="cp-steps r">
+      <li><b>01</b>Test kitchen at 365 St Pauls Terrace</li>
+      <li><b>02</b>R&amp;D, one station at a time, on your menu</li>
+      <li><b>03</b>First fit-out, Comuna Taquer&iacute;a, 12 Creek Street</li>
+      <li><b>04</b>The next sites</li>
+    </ol>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The partnership">
+  <div class="slide"><div class="in say-it cm dark">
+    <p class="lab r">The partnership</p>
+    <h2 class="big r">R&amp;D split 50/50. 5% of gross sales.</h2>
+    <p class="big-2 r">R&amp;D budget to confirm.</p>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The R and D Tax Incentive">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#697B88;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:1;--ty:100%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/11-rd-tax.jpg" width="3888" height="1600" alt="¡GRACIAS, ATO! 43.5% of eligible R&D spend, back, through the R&D Tax Incentive, beside El Charro serenading with his vihuela. At a 25% company tax rate, for companies under $20m aggregated turnover (connected companies count). The claim goes to whoever funds and owns the R&D. Your tax adviser confirms what qualifies."></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The first shop">
+  <div class="slide"><div class="in full poster cm-poster cp-photo" style="--ground:#7A1E1E;--op:50% 0%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/partner/creek-st-taqueria.jpg" width="1076" height="816" alt="Comuna Taqueria at 12 Creek Street, Tim Johnson's own concept: a red framed kiosk with cream tile, an open taco line and a coffee machine"></div>
+    <p class="cp-tag">12 Creek Street</p>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Where our machines are built">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#CECDCD;--ar:1.7778;--kw:2.0253;--Ar:3.6006;--cx:.4972;--cy:.5;--ty:50%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Wonder Robotics">
+  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#BC7257;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/13-team.jpg" width="5832" height="2400" alt="Wonder Robotics: Jesse Costelloe, design and fabrication; Ryan Edwards, commercial; Logan Baker, marketing; Gino Feng, engineering and robotics; Peter White, advisor, franchising; Don Sanka Small, advisor, growth"></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Ownership">
+  <div class="slide"><div class="in say-it own cm dark">
+    <p class="lab r">Ownership</p>
+    <h2 class="big r">This concept is ours until it is yours.</h2>
+    <p class="own-text r">The concepts in this deck, the coffee bench, the taco machine and its stations, the test kitchen and its plan, their designs, drawings and renders, and this deck itself, belong to Wonder Byte Technology Pty Ltd (ACN 649 247 156), trading as Wonder Robotics, and are shared in confidence for evaluation only. Without a signed agreement and the deposit paid, none of it may be used, copied, adapted, shared or built, and nor may anything substantially similar to it in look, layout or design, by you or by anyone acting for you. The Comuna name and marks are yours, and so is the Creek Street concept render.</p>
+    <img class="cm-sun" src="{{root}}img/deck/comuna/sun-cream.png" width="580" height="416" alt="">
+    <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Wonder Robotics, Fortitude Valley">
+  <div class="slide cm-close"><div class="in">
+    <img class="sweep" src="{{root}}img/deck/harvey-norman/plate-clean.jpg" width="2400" height="1340" alt="">
+    <div class="sheet">
+      <canvas class="word" data-wonder-mark data-ink="#3A1515" data-w="1920" data-pxr="0.1927" data-hr="0.24" role="img" aria-label="Wonder"></canvas>
+      <div class="bot w1">
+        <img class="sh" src="{{root}}img/deck/harvey-norman/w1-shadow.png" width="820" height="220" alt="">
+        <img class="me" src="{{root}}img/deck/harvey-norman/w1-cut.png" width="408" height="821" alt="W-1, the Wonder robot, his helmet standing as the o in Wonder">
+        <canvas class="rig" data-wave="{{root}}img/deck/harvey-norman/w1-wave.mp4" aria-hidden="true"></canvas>
+      </div>
+      <div class="say">
+        <p class="who r">Fortitude Valley, Brisbane</p>
+        <h1 class="r">We build fully automated kitchens, bars and caf&eacute;s.</h1>
+        <p class="more r"><a href="tel:+61498765142">Ryan Edwards 0498&nbsp;765&nbsp;142</a><br><a href="mailto:info@wonderbytech.com">info@wonderbytech.com</a></p>
+        <p class="tag r">365 St Pauls Terrace, Fortitude Valley QLD 4006</p>
+      </div>
+    </div>
+  </div></div>
+  <script>
+  (function () {
+    "use strict";
+    var bot = document.querySelector(".bot.w1");
+    var still = bot && bot.querySelector("img.me");
+    var canvas = bot && bot.querySelector("canvas.rig");
+    if (!bot || !still || !canvas) return;
+  
+    var hold = parseFloat(new URLSearchParams(location.search).get("t"));
+    var held = isFinite(hold);
+    var calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var gl = (calm && !held) ? null : canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
+    if (!gl) { canvas.remove(); return; }
+  
+    var PAD = 170;
+    var FRAG = [
+      "precision highp float;",
+      "uniform sampler2D tex;",
+      "uniform sampler2D film;",
+      "uniform float yaw, pitch, roll, bend, armL, wave;",
+      "varying vec2 at;",
+      "const vec2 SIZE = vec2(408., 821.);",
+      "const vec2 HEAD = vec2(202., 253.), R = vec2(168., 160.);",
+      "const vec2 NECK = vec2(202., 410.);",
+      "const vec2 SHOULDER_L = vec2(105., 455.);",
+      "const vec4 FILM = vec4(264., 100., 314., 660.);",
+      "vec2 spin(vec2 p, vec2 c, float a) {",
+      "  float s = sin(a), k = cos(a); vec2 d = p - c;",
+      "  return c + vec2(k * d.x + s * d.y, -s * d.x + k * d.y);",
+      "}",
+      "vec4 read(vec2 p) {",
+      "  if (p.x < 0. || p.y < 0. || p.x > SIZE.x || p.y > SIZE.y) return vec4(0.);",
+      "  return texture2D(tex, p / SIZE);",
+      "}",
+      "float arm(vec2 p) {",
+      "  float e = mix(295., 300., smoothstep(484., 500., p.y));",
+      "  return smoothstep(464., 469., p.y) * smoothstep(712., 706., p.y) * smoothstep(e - 2., e + 2., p.x);",
+      "}",
+      "void main() {",
+      "  vec2 p = at;",
+      "  float along = smoothstep(480., 590., p.y) * smoothstep(752., 742., p.y);",
+      "  float edge = mix(92., 134., smoothstep(565., 600., p.y));",
+      "  edge = mix(edge, 100., smoothstep(700., 730., p.y));",
+      "  p = mix(p, spin(p, SHOULDER_L, armL), along * smoothstep(edge + 9., edge - 9., p.x));",
+      "  p = mix(p, spin(p, NECK, roll), smoothstep(418., 396., p.y));",
+      "  float up = clamp((92. - p.y) / 90., 0., 1.);",
+      "  p.x -= bend * up * up;",
+      "  vec2 q = (p - HEAD) / R;",
+      "  float r = length(q);",
+      "  if (r < 1.) {",
+      "    vec3 v = vec3(q, sqrt(1. - r * r));",
+      "    float cy = cos(yaw), sy = sin(yaw), cx = cos(pitch), sx = sin(pitch);",
+      "    v = vec3(cy * v.x - sy * v.z, v.y, sy * v.x + cy * v.z);",
+      "    v = vec3(v.x, cx * v.y - sx * v.z, sx * v.y + cx * v.z);",
+      "    vec2 w = v.z < 0. ? normalize(v.xy) : v.xy;",
+      "    p = mix(p, HEAD + R * w, smoothstep(.98, .7, r));",
+      "  }",
+      "  vec4 body = read(p) * (1. - arm(at));",
+      "  vec4 c = read(at);",
+      "  float keep = smoothstep(.3, .95, c.a) * arm(at);",
+      "  c *= keep / max(c.a, .001) * min(c.a, 1.) * (1. - wave);",
+      "  vec2 f = (at - FILM.xy) / FILM.zw;",
+      "  if (wave > 0. && f.x > 0. && f.y > 0. && f.x < 1. && f.y < 1.) {",
+      "    float al = texture2D(film, vec2(.5 + f.x * .5, f.y)).r * wave;",
+      "    c += texture2D(film, vec2(f.x * .5, f.y)) * al;",
+      "  }",
+      "  gl_FragColor = c + body * (1. - c.a);",
+      "}"
+    ].join("\n");
+    var VERT = [
+      "attribute vec2 a;",
+      "varying vec2 at;",
+      "void main() {",
+      "  at = vec2(mix(" + (-PAD).toFixed(1) + ", " + (408 + PAD).toFixed(1) + ", a.x * .5 + .5),",
+      "            mix(" + (821 + PAD).toFixed(1) + ", " + (-PAD).toFixed(1) + ", a.y * .5 + .5));",
+      "  gl_Position = vec4(a, 0., 1.);",
+      "}"
+    ].join("\n");
+  
+    function fail(why) {
+      console.warn("w1-rig:", why);
+      bot.classList.remove("is-live");
+      canvas.remove();
+    }
+    function shader(type, src) {
+      var s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    }
+  
+    var u = {}, ready = false;
+    function build() {
+      var prog = gl.createProgram();
+      gl.attachShader(prog, shader(gl.VERTEX_SHADER, VERT));
+      gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      var a = gl.getAttribLocation(prog, "a");
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      ["yaw", "pitch", "roll", "bend", "armL", "wave"].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+      gl.uniform1i(gl.getUniformLocation(prog, "film"), 1);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, still);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      size();
+      ready = true;
+      bot.classList.add("is-live");
+    }
+    function size() {
+      var box = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      var w = Math.round(box.width * d), h = Math.round(box.height * d);
+      if (!w || !h) return;
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+    }
+    new ResizeObserver(function () { if (ready) size(); }).observe(bot);
+  
+    var px = 0, py = 0, lastMove = -1e9;
+    if (!held) addEventListener("pointermove", function (e) {
+      px = (e.clientX / innerWidth - 0.5) * 2;
+      py = (e.clientY / innerHeight - 0.5) * 2;
+      lastMove = performance.now();
+    }, { passive: true });
+  
+    var CYCLE = 20, FADE = 0.33;     // seconds the film and the resting arm take to hand over
+    var LOOKS = [            // from, yaw, tip, nod
+      [0, 0, 0, 0],          // still for the wave, so his helmet stays in the mark's o
+      [6.2, 0.085, -0.06, 0],  // along the word
+      [8.6, 0, 0.02, 0],     // back to the room
+      [10.6, -0.075, 0.075, 0.02],
+      [12.8, 0, -0.03, -0.01],
+      [14.8, 0.07, -0.05, 0.01],
+      [17, 0, 0, 0]
+    ];
+    function ease(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+    function lookAt(c) {
+      var l = LOOKS[0];
+      for (var i = 0; i < LOOKS.length; i++) if (c >= LOOKS[i][0]) l = LOOKS[i];
+      return l;
+    }
+  
+    var film = null;
+    if (canvas.dataset.wave) {
+      film = document.createElement("video");
+      film.muted = true;
+      film.setAttribute("muted", "");
+      film.setAttribute("playsinline", "");
+      film.setAttribute("aria-hidden", "true");
+      film.preload = "auto";
+      film.style.cssText = "position:absolute;width:1px;height:1px;opacity:0;pointer-events:none";
+      film.addEventListener("error", noFilm);
+      film.src = canvas.dataset.wave;
+      bot.appendChild(film);
+    }
+    function noFilm() {
+      console.warn("w1-rig: no wave film");
+      film = null;
+    }
+    function cue() {
+      if (!film || held) return;
+      film.currentTime = 0;
+      var p = film.play();
+      if (p && p.catch) p.catch(noFilm);
+    }
+    function waved() {
+      if (!film || film.readyState < 2 || !film.duration || (!held && film.paused)) return 0;
+      return ease(film.currentTime / FADE) * (1 - ease((film.currentTime - film.duration + FADE) / FADE));
+    }
+  
+    var START = 0.6;         // a beat after the slide lands, before the first wave
+    var yaw, pitch, roll, bend, bendV, clock, start, played, was;
+    function reset() { yaw = pitch = roll = bend = bendV = clock = was = 0; start = START; played = false; }
+    reset();
+    function step(dt) {
+      clock += dt;
+      var c = clock - start, on = c >= 0;
+      c = on ? c % CYCLE : 0;
+      if (on && (!played || c < was)) { played = true; cue(); }
+      was = c;
+      var look = on ? lookAt(c) : [0, 0, 0, 0];
+      var mine = held || performance.now() - lastMove > 2500;
+      var ty = mine ? look[1] : px * 0.085;
+      var tr = mine ? look[2] : -px * 0.06;
+      var tp = mine ? look[3] : py * 0.03;
+      var k = 1 - Math.exp(-dt * 6.5);       // a quick move, settled in about a third of a second
+      var turn = yaw + roll;
+      yaw += (ty - yaw) * k; pitch += (tp - pitch) * k; roll += (tr - roll) * k;
+      bendV += (yaw + roll - turn) * 1100 + (-bend * 88 - bendV * 2.4) * dt;
+      bend += bendV * dt;
+    }
+    function draw() {
+      var w = waved();
+      if (w > 0) {
+        try {
+          gl.activeTexture(gl.TEXTURE1);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, film);
+          gl.activeTexture(gl.TEXTURE0);
+        } catch (e) { noFilm(); w = 0; }
+      }
+      gl.uniform1f(u.wave, w);
+      gl.uniform1f(u.yaw, yaw);
+      gl.uniform1f(u.pitch, pitch);
+      gl.uniform1f(u.roll, roll);
+      gl.uniform1f(u.bend, bend);
+      gl.uniform1f(u.armL, Math.sin(clock * 0.9 + 0.4) * 0.03);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
+    function seek(t) {
+      reset();
+      for (var i = 0, n = Math.round(t * 120); i < n; i++) step(1 / 120);
+      if (film) film.currentTime = Math.max(0, (clock - start) % CYCLE);
+      draw();
+    }
+  
+    var onScreen = true;
+    new IntersectionObserver(function (es) {
+      var now = es[0].isIntersecting;
+      if (now && !onScreen && !held) { start = clock + START; played = false; }
+      onScreen = now;
+    }, { threshold: 0.4 }).observe(bot);
+  
+    var last = 0;
+    function frame(now) {
+      requestAnimationFrame(frame);
+      if (!ready) return;
+      var dt = Math.min((now - last) / 1000, 0.05); last = now;
+      if (document.hidden || !onScreen) return;
+      if (!held && dt > 0) step(dt);
+      draw();
+    }
+    function begin() {
+      try {
+        build();
+        if (held) {
+          window.W1Rig = { seek: seek };
+          if (film) film.addEventListener("seeked", draw);
+          seek(hold);
+        }
+        requestAnimationFrame(frame);
+      } catch (e) { fail(e.message || e); }
+    }
+    canvas.addEventListener("webglcontextlost", function () { fail("context lost"); });
+    if (still.complete && still.naturalWidth) begin();
+    else { still.addEventListener("load", begin, { once: true }); still.addEventListener("error", function () { fail("no picture"); }, { once: true }); }
+  })();
+  
+  </script>
+</section>

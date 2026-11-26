@@ -1478,16 +1478,30 @@ COMUNA_DRAWINGS = ("The drawings", "/robotics/comuna/drawings/", "img/deck/comun
                    "The spec sheets for the coffee cart, the cocktail cradles and CASA's taco line.")
 COMUNA_JOB = ("The job", "/robotics/comuna/", "img/deck/comuna/card-job.jpg",
               "Comuna's brand as we read it, the rooms, and everything on the job so far.")
+COMUNA_PARTNER = ("The partnership", "/robotics/comuna/partner/", "img/deck/comuna/partner/365-first-station.jpg",
+                  "Coffee for Newstead in two speeds, and the taco machine built with your chefs at 365.")
+COMUNA_THE_DECK = ("The deck", "/robotics/comuna/deck/", "img/deck/comuna/art/wide/00-title.jpg",
+                   "The coffee cart, the cocktail bar, CASA all night, and who we are.")
 COMUNA_DECK = noodle_box_source("comuna-slides.html", "Wonder Robotics for Comuna",
                                 "Wonder Robotics for Comuna: the coffee cart, the cocktail bar, the hat, CASA all night, "
                                 "and who we are.",
                                 numbers=False, brackets=False,
                                 # no kicker over the logo wall (rule, 12 Nov 2026: no describing lines)
                                 edits=[('    <p class="lab r">[ The company we keep ]</p>\n', '')],
-                                job=[COMUNA_DRAWINGS, COMUNA_JOB])
+                                job=[COMUNA_DRAWINGS, COMUNA_PARTNER, COMUNA_JOB])
 # a phone's browser bar takes their cocoa, not our night (rule, 11 Nov 2026: no purple on a client's pages)
 assert COMUNA_DECK.count("{{icons}}") == 1 and ICONS.count("#20103A") == 1
 deck("comuna", COMUNA_DECK.replace("{{icons}}", ICONS.replace("#20103A", "#3A1515")))
+# The partnership (Jesse, 25 Nov 2026): coffee for Newstead in two speeds, then the taco machine built with Tim's chefs in a
+# test kitchen at 365, R&D split 50/50 and 5% of gross sales, then the first shop at 12 Creek Street. In the deck's own
+# look (share), inside the job's address behind the job's own login like the deck beside it (decks_export.py).
+COMUNA_PARTNER_DECK = noodle_box_source("comuna-partner-slides.html", "Wonder Robotics for Comuna: the partnership",
+                                        "Wonder Robotics for Comuna: coffee for Newstead in two speeds, and the taco machine "
+                                        "built with your chefs at 365, then the first shop.",
+                                        numbers=False, brackets=False, job=[COMUNA_THE_DECK, COMUNA_DRAWINGS, COMUNA_JOB],
+                                        share=("comuna-slides.html",))
+assert COMUNA_PARTNER_DECK.count("{{icons}}") == 1
+deck("comuna-partner", COMUNA_PARTNER_DECK.replace("{{icons}}", ICONS.replace("#20103A", "#3A1515")))
 
 
 # Not found. Served from any depth, so its links are absolute from the root.
