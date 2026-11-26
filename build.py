@@ -1478,7 +1478,7 @@ COMUNA_DRAWINGS = ("The drawings", "/robotics/comuna/drawings/", "img/deck/comun
                    "The spec sheets for the coffee cart, the cocktail cradles and CASA's taco line.")
 COMUNA_JOB = ("The job", "/robotics/comuna/", "img/deck/comuna/card-job.jpg",
               "Comuna's brand as we read it, the rooms, and everything on the job so far.")
-COMUNA_PARTNER = ("The partnership", "/robotics/comuna/partner/", "img/deck/comuna/partner/365-first-station.jpg",
+COMUNA_PARTNER = ("The partnership", "/robotics/comuna-partnership/", "img/deck/comuna/partner/365-first-station.jpg",
                   "Coffee for Newstead in two speeds, and the taco machine built with your chefs at 365.")
 COMUNA_THE_DECK = ("The deck", "/robotics/comuna/deck/", "img/deck/comuna/art/wide/00-title.jpg",
                    "The coffee cart, the cocktail bar, CASA all night, and who we are.")

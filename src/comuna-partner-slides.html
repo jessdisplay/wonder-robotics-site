@@ -28,9 +28,12 @@
   .cp-steps b{display:block;font-family:var(--mono);font-weight:500;font-size:.7em;letter-spacing:.06em;margin-bottom:.6em}
   .cp-photo .plate img{object-fit:cover;object-position:var(--op,50% 50%);width:100%;height:100%}
   .cm.dark .big-2{color:rgba(251,244,237,.78)}
+  .cp-sheet .plate{background:#FBF4ED}
+  .cp-sheet .plate img{object-fit:contain;padding:clamp(56px,7vh,110px) clamp(24px,4vw,96px) clamp(24px,3vh,56px);box-sizing:border-box}
+  .cp-get{position:absolute;right:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;font-family:var(--mono);font-size:clamp(12px,.9vw,18px);letter-spacing:.06em;text-transform:uppercase;color:#3A1515}
   .cp-tag{position:absolute;left:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;font-family:var(--mono);
           font-size:clamp(12px,.9vw,18px);letter-spacing:.08em;text-transform:uppercase;color:#FBF4ED;text-shadow:0 1px 8px rgba(0,0,0,.45)}
-  @media (max-width:820px){ .cp-two,.cp-steps{grid-template-columns:1fr} }
+  @media screen and (max-width:820px){ .cp-two,.cp-steps{grid-template-columns:1fr} }
 </style>
 
 <!-- running order -->
@@ -74,10 +77,17 @@
     <p class="lab r">Coffee at Newstead, on the open bench</p>
     <h2 class="big r">Two speeds.</h2>
     <div class="cp-two r">
-      <div class="cp-opt"><h3>Tabletop</h3><dl><dt>Speed</dt><dd>Slower. Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd></dl></div>
-      <div class="cp-opt"><h3>Full speed</h3><dl><dt>Speed</dt><dd>Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd></dl></div>
+      <div class="cp-opt"><h3>Tabletop</h3><dl><dt>Speed</dt><dd>Slower. Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd><dt>Servicing</dt><dd>First 12 months included</dd></dl></div>
+      <div class="cp-opt"><h3>Full speed</h3><dl><dt>Speed</dt><dd>Cups an hour to confirm</dd><dt>Price</dt><dd>To confirm</dd><dt>Size</dt><dd>To confirm</dd><dt>Servicing</dt><dd>First 12 months included</dd></dl></div>
     </div>
     <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>{{n}}</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The spec sheet">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
+    <div class="plate"><img src="{{root}}img/deck/comuna/partner/spec-01-coffee-bench.jpg" width="2339" height="1653" alt="Spec sheet 01: the coffee bench, front, side and top views with its sizes, output and services"></div>
+    <a class="cp-get" href="/robotics/comuna/drawings/files/comuna-spec-01-coffee-cart.pdf" download>Spec sheet, PDF</a>
   </div></div>
 </section>
 

@@ -14,6 +14,7 @@ they were published.
 Used to put the decks on wonder.fish/robotics/, where a pushed commit is live
 in under a minute.
 """
+import os
 import re
 import shutil
 import subprocess
@@ -22,7 +23,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 SITE = "https://www.wonderbytech.com/"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+CHROME = os.environ.get("CHROME", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")   # Chrome for Testing elsewhere
 # name on disk -> (folder to publish as, the PDF's file name)
 DECKS = {
     "unisc": ("unisc", "Wonder-Robotics-for-UniSC.pdf"),
@@ -53,7 +54,9 @@ DECKS = {
     "new-farm-curry-house-tandoor": ("new-farm-curry-house/tandoor", "Wonder-Robotics-New-Farm-Curry-House-tandoor.pdf"),
     # inside Comuna's job address, behind the job's own band login like every Comuna page (Jesse, 12 Nov 2026)
     "comuna": ("comuna/deck", "Wonder-Robotics-for-Comuna.pdf"),
-    "comuna-partner": ("comuna/partner", "Wonder-Robotics-for-Comuna-partnership.pdf"),
+    # the partnership deck at its own address with its own PDF, outside the job (Jesse, 26 Nov 2026: "a new deck
+    # independently hosted and an option to export it as a pdf"), behind the code Tim has for the Comuna deck
+    "comuna-partner": ("comuna-partnership", "Wonder-Robotics-for-Comuna-the-partnership.pdf"),
 }
 # Decks behind a passcode: name -> SHA-256 of the passcode, never the code itself. The login is src/deck-gate.html,
 # put in after the PDF is printed (a printed login would be the whole PDF). Jesse, 22 Oct 2026: the
@@ -77,6 +80,7 @@ GATED = {"information": "0ae3305415102d365f21b19b0ba90eebfebd1c4f38b79ae87dce165
 CLOSES = {n: ("0ae3305415102d365f21b19b0ba90eebfebd1c4f38b79ae87dce1655a31650a4", 1793779200000)
           for n in ("concept-eight", "noodle-box-proposal", "noodle-box-proposal-maroon")}
 GATED.update({n: "4d939723aee58df1d4cc07dc421ca4128d8c69edfcb8f236d1eb961bc440a81d" for n in CLOSES})
+GATED["comuna-partner"] = "5b2b722628c243e02f367c322afd67ff4ef00628ebee6428c429adae17eb7965"
 GATE = HERE / "src" / "deck-gate.html"
 # A deck may dress its login: src/<name>-gate.html, or the dressings named here, in order. Every Concept Eight deck wears
 # Concept Eight's own Noodle Box login with the little man's hat in its digit boxes (Jesse, 29 Oct 2026: "change the login
@@ -95,10 +99,10 @@ def dressing(name):
 NO_PDF = {"concept-eight",
           # a PDF would carry a locked page out from behind its lock
           "new-farm-curry-house", "new-farm-curry-house-kitchen", "new-farm-curry-house-first-machine",
-          "new-farm-curry-house-tandoor", "comuna", "comuna-partner"}
+          "new-farm-curry-house-tandoor", "comuna"}
 # A deck inside a job that already has its own login wears that login, not the deck gate: src/<name>-login.html, the
 # job pages' gate lines byte for byte, put in after the charset line like the deck gate.
-OWN_LOGIN = {"comuna": "comuna", "comuna-partner": "comuna"}   # deck -> the job whose src/<job>-login.html it wears
+OWN_LOGIN = {"comuna": "comuna"}   # deck -> the job whose src/<job>-login.html it wears
 # Concept decks carry the ice cream proposal's line under the passcode (Jesse, 29 Oct 2026: "add the disclaimer similar
 # to the ice cream job and add that to every single concept we do"; its words, robotics/wonder-whip/).
 CONFIDENTIAL = set(CONCEPT_EIGHT)
