@@ -55,8 +55,9 @@ DECKS = {
     # inside Comuna's job address, behind the job's own band login like every Comuna page (Jesse, 12 Nov 2026)
     "comuna": ("comuna/deck", "Wonder-Robotics-for-Comuna.pdf"),
     # the partnership deck at its own address with its own PDF, outside the job (Jesse, 26 Nov 2026: "a new deck
-    # independently hosted and an option to export it as a pdf"), behind the code Tim has for the Comuna deck
-    "comuna-partner": ("comuna-partnership", "Wonder-Robotics-for-Comuna-the-partnership.pdf"),
+    # independently hosted and an option to export it as a pdf"), behind the code Tim has for the Comuna deck; the
+    # proposal since 1 Dec 2026 (Jesse: "this needs to be a proposal not just a quote"), so its PDF says so
+    "comuna-partner": ("comuna-partnership", "Wonder-Robotics-for-Comuna-the-proposal.pdf"),
 }
 # Decks behind a passcode: name -> SHA-256 of the passcode, never the code itself. The login is src/deck-gate.html,
 # put in after the PDF is printed (a printed login would be the whole PDF). Jesse, 22 Oct 2026: the

@@ -1495,10 +1495,15 @@ deck("comuna", COMUNA_DECK.replace("{{icons}}", ICONS.replace("#20103A", "#3A151
 # The partnership (Jesse, 25 Nov 2026): coffee for Newstead in two speeds, then the taco machine built with Tim's chefs in a
 # test kitchen at 365, R&D split 50/50 and 5% of gross sales, then the first shop at 12 Creek Street. In the deck's own
 # look (share), inside the job's address behind the job's own login like the deck beside it (decks_export.py).
-COMUNA_PARTNER_DECK = noodle_box_source("comuna-partner-slides.html", "Wonder Robotics for Comuna: the partnership",
-                                        "Wonder Robotics for Comuna: coffee for Newstead in two speeds, and the taco machine "
-                                        "built with your chefs at 365, then the first shop.",
-                                        numbers=False, brackets=False, job=[COMUNA_THE_DECK, COMUNA_DRAWINGS, COMUNA_JOB],
+# 1 Dec 2026 it becomes the proposal (Jesse: "this needs to be a proposal not just a quote"), at the same address, and the
+# quote leads its menu: the quote page is the one place its prices live.
+COMUNA_QUOTE = ("The quote", "/robotics/comuna-partnership/quote/", "img/deck/comuna/art/wide/03-coffee-machine.jpg",
+                "WR-2612-CO, 1 December 2026.")
+COMUNA_PARTNER_DECK = noodle_box_source("comuna-partner-slides.html", "Wonder Robotics for Comuna: the proposal",
+                                        "Wonder Robotics for Comuna: one taco concept for many sites, built with your chefs "
+                                        "at 365, first at 12 Creek Street, and coffee for Newstead.",
+                                        numbers=False, brackets=False,
+                                        job=[COMUNA_QUOTE, COMUNA_THE_DECK, COMUNA_DRAWINGS, COMUNA_JOB],
                                         share=("comuna-slides.html",))
 assert COMUNA_PARTNER_DECK.count("{{icons}}") == 1
 deck("comuna-partner", COMUNA_PARTNER_DECK.replace("{{icons}}", ICONS.replace("#20103A", "#3A1515")))
