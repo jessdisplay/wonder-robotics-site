@@ -1,0 +1,758 @@
+/* The Creek St taco machine, live (Jesse, 3 Dec 2026: "Full 3D model", "Yes, build it"). CONCEPT.
+   The 3D film's machine, drawn in the browser the way the film draws it: flat fills in the film's colours under one
+   cocoa line, 2.6 px where the film's main view is 1234 px wide, finer on the food. Every part and every move comes
+   from taqueria_web.py, which samples the film's own Blender scene, so the page and the film cannot disagree.
+
+   The line is found on the graphics card, not drawn as strokes: each part is painted once in its colour and once as its
+   number, its facing and its depth; a line runs wherever the number changes (an outline), the depth jumps (a part over
+   itself) or the facing turns by more than 40 degrees (a crease, the film's 140 degree crease angle), and is widened to
+   the film's weight by a distance pass. The food takes no creases and a finer line, as in the film.
+
+   Use: const m = await loadMachine({motion, parts, three}); const p = new Painter(m, canvas); m.pose(t);
+        p.view(camera, rect, {line, food, circle}). */
+
+let THREE;
+
+const B = (x, y, z) => [x, z, -y];          // Blender (z up) to three.js (y up)
+
+export async function loadMachine(src) {
+  THREE = await import(src.three);
+  const look = src.look || "line";
+  // the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light
+  THREE.ColorManagement.enabled = look === "lit";
+  const [motion, bin] = await Promise.all([
+    fetch(src.motion).then((r) => { if (!r.ok) throw new Error(`motion ${r.status}`); return r.json(); }),
+    fetch(look === "lit" ? src.lit : src.parts).then((r) => { if (!r.ok) throw new Error(`parts ${r.status}`); return r.arrayBuffer(); }),
+  ]);
+  // each food's picture, laid on its cut face; a picture that will not load leaves that food in its flat colour
+  const food = {};
+  if (look === "lit" && src.food) {
+    const loader = new THREE.TextureLoader();
+    await Promise.all(motion.stations.map(({ key }) => loader.loadAsync(`${src.food}${key}.jpg`).then(
+      (t) => { food[key] = t; }, () => console.warn(`no picture of the ${key}; it shows in its own colour`))));
+  }
+  // the sleeve's print, the die line's own wall and end; a picture that will not load leaves the sleeve in its flat colours
+  const prints = {};
+  if (look === "lit" && src.print) {
+    const loader = new THREE.TextureLoader();
+    await Promise.all(["wall", "end"].map((k) => loader.loadAsync(`${src.print}sleeve-${k}.jpg`).then(
+      (t) => { prints[k] = t; }, () => console.warn(`no print for the sleeve's ${k}; it shows in its own colour`))));
+  }
+  return new Machine(motion, bin, look, food, prints);
+}
+
+const WET = /^(guac|aioli|salsa|onion|pico)$/;          // foods with a sheen; the rest are matte
+const HOPPER_BODY = /^(jacket|tube|cart|cone|valve|nozzle|flange|gearbox|motor|col_)/;   // what a pointer finds a hopper by
+
+/* ---- the lit model's finishes (Jesse, 3 Dec: "real materials lit in comunas colours"). Food contact is stainless, as
+   the spec sheet has it; the rest wears Comuna's colours the way its arms do: rose pink bodies, cocoa caps, terracotta
+   at the working joints, cream at the mounts. Every finish matte or satin; nothing glossy. */
+const FINISH = [
+  [/^(tube|cart|cone|nozzle|valve|blade|linevwall|linetray|plate_|head_plate|head_rod|head_post|bar$|bar_rod|follower|guide|mag_screw|mag_guide|linerail|linerunner|linesled|linecounter|press_post|press_top)/, "steel"],
+  [/^jacket/, "rose"],
+  [/^(motor|gearbox|mag_motor|press_cyl|bar_cyl|feed_motor|sleeve_lip)/, "cocoa"],
+  [/^feed_(screw|guide)/, "steel"],
+  [/^nest_in/, "board"],
+  [/^(actuator|lug)/, "terracotta"],
+  [/^(flange|post|arm|head_beam|head_carriage|mag_lift)/, "cream"],
+  [/^linecell/, "aluminium"],
+  [/^stack/, "tortilla"],
+];
+const SURFACE = {
+  steel: { color: "#E2E0DC", metalness: 1, roughness: 0.24 },
+  aluminium: { color: "#D4D6D8", metalness: 1, roughness: 0.4 },
+  rose: { color: "#DCA3A5", metalness: 0, roughness: 0.58 },
+  cocoa: { color: "#3A1515", metalness: 0, roughness: 0.55 },
+  terracotta: { color: "#BB7256", metalness: 0, roughness: 0.58 },
+  cream: { color: "#FBF4ED", metalness: 0, roughness: 0.6 },
+  tortilla: { color: "#E6CF9C", metalness: 0, roughness: 0.85 },
+  board: { color: "#FBF4ED", metalness: 0, roughness: 0.85 },
+};
+
+/* the nest of sleeves from the side: each lip's cocoa edge a pitch apart, and between them the next sleeve's print, rose
+   along the walls, terracotta at the ends; its top and bottom are lips, cocoa. One column of the picture for each. */
+function nestSides() {
+  const c = document.createElement("canvas");
+  c.width = 3; c.height = 10;
+  const x = c.getContext("2d");
+  [["#DCA3A5", 0], ["#BB7256", 1], ["#3A1515", 2]].forEach(([col, k]) => { x.fillStyle = col; x.fillRect(k, 0, 1, 10); });
+  x.fillStyle = "#3A1515";
+  x.fillRect(0, 0, 2, 4);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.ClampToEdgeWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  t.generateMipmaps = false;
+  t.minFilter = THREE.LinearFilter;
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0, roughness: 0.6, side: THREE.DoubleSide });
+}
+const finishOf = (name) => (FINISH.find(([re]) => re.test(name)) || [0, "cream"])[1];
+
+class Machine {
+  constructor(m, bin, look, food = {}, prints = {}) {
+    const lit = look === "lit";
+    const pad = (n) => n + ((4 - (n % 4)) % 4);
+    const size = lit ? m.lit_corners * 12 + pad(m.lit_corners * 3) + m.lit_numbers * 4 : m.corners * 12 + m.numbers * 4;
+    if (bin.byteLength !== size) throw new Error("the parts file does not match its motion");
+    this.m = m;
+    this.look = look;
+    this.THREE = THREE;
+    const nc = lit ? m.lit_corners : m.corners;
+    const corners = new Float32Array(bin, 0, nc * 3);
+    const facings = lit ? new Int8Array(bin, nc * 12, nc * 3) : null;
+    const numbers = new Uint32Array(bin, lit ? nc * 12 + pad(nc * 3) : nc * 12, lit ? m.lit_numbers : m.numbers);
+    this.scene = new THREE.Scene();
+    this.mats = {};
+    const surfaces = {};
+    if (lit) for (const [k, s] of Object.entries(SURFACE)) surfaces[k] = new THREE.MeshStandardMaterial({ ...s, side: THREE.DoubleSide });
+    for (const [name, hex] of Object.entries(m.materials)) {
+      this.mats[name] = lit ? new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0, side: THREE.DoubleSide })
+        : new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide });
+    }
+    this.surfaces = surfaces;
+    // the sleeve: printed outside, matte; inside, bare board, where the food is
+    const printed = {};
+    for (const [k, t] of Object.entries(prints)) {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      printed[k] = new THREE.MeshStandardMaterial({ map: t, metalness: 0, roughness: 0.62, side: THREE.FrontSide });
+    }
+    const bare = lit ? new THREE.MeshStandardMaterial({ ...SURFACE.board, side: THREE.BackSide }) : null;
+    let nest = null;
+    this.parts = [];
+    let id = 1;
+    for (const [name, p] of Object.entries(m.parts)) {
+      const geo = lit ? p.lit : p;
+      if (!geo.groups.length) continue;
+      const g = new THREE.BufferGeometry();
+      const v = corners.subarray(geo.v[0] * 3, (geo.v[0] + geo.v[1]) * 3);
+      const pos = new Float32Array(v.length);
+      for (let i = 0; i < v.length; i += 3) { pos[i] = v[i]; pos[i + 1] = v[i + 2]; pos[i + 2] = -v[i + 1]; }
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      if (lit) {
+        const f = facings.subarray(geo.v[0] * 3, (geo.v[0] + geo.v[1]) * 3);
+        const nrm = new Int8Array(f.length);
+        for (let i = 0; i < f.length; i += 3) { nrm[i] = f[i]; nrm[i + 1] = f[i + 2]; nrm[i + 2] = -f[i + 1]; }
+        g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3, true));
+      }
+      g.setIndex(new THREE.BufferAttribute(numbers.slice(geo.i[0], geo.i[0] + geo.i[1]), 1));
+      const pid = id + (p.food ? 32768 : 0);
+      g.setAttribute("pid", new THREE.BufferAttribute(new Float32Array(geo.v[1]).fill(pid), 1));
+      for (const [start, count, slot] of geo.groups) g.addGroup(start, count, slot);
+      let mats = p.slots.map((n) => this.mats[n]);
+      if (p.mat0 && !lit) mats[0] = this.mats[p.mat0];
+      if (lit && !p.food && !/^(meat_col|strip_|drop_)/.test(name)) mats = mats.map(() => surfaces[finishOf(name)]);
+      const tex = lit && p.face && food[p.key];
+      if (tex) {
+        // the picture across the cut face's width and up it at its own scale, repeating where a column is taller;
+        // each picture is cut so its top runs on from its bottom
+        const [x0, x1] = p.face, w = x1 - x0, tall = w * tex.image.height / tex.image.width;
+        const uv = new Float32Array((pos.length / 3) * 2);
+        for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) { uv[j] = (pos[i] - x0) / w; uv[j + 1] = pos[i + 1] / tall; }
+        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = 8;
+        const pictured = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 3, metalness: 0,
+          roughness: WET.test(p.key) ? 0.38 : 0.72, side: THREE.DoubleSide });
+        mats = mats.map(() => pictured);
+      }
+      const print = lit && p.print && printed[p.print[0]];
+      if (print) {
+        // the die line's picture, upright as a customer sees the face from outside: across it from a0 to a1, up it
+        // from the fold to the lip
+        const [, axis, a0, a1, z0, z1] = p.print;
+        const uv = new Float32Array((pos.length / 3) * 2);
+        for (let i = 0, j = 0; i < pos.length; i += 3, j += 2) {
+          uv[j] = ((axis === "x" ? pos[i] : -pos[i + 2]) - a0) / (a1 - a0);
+          uv[j + 1] = (pos[i + 1] - z0) / (z1 - z0);
+        }
+        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        mats = mats.map(() => print);
+      }
+      if (lit && p.stripes) {
+        // up the nest a lip a pitch; across, the column for the way the face looks: wall, end, or a lip's top
+        const [pitch, z0] = p.stripes;
+        const nrm = g.getAttribute("normal");
+        const uv = new Float32Array((pos.length / 3) * 2);
+        for (let i = 0, j = 0, k = 0; i < pos.length; i += 3, j += 2, k += 1) {
+          const nx = Math.abs(nrm.getX(k)), ny = Math.abs(nrm.getY(k)), nz = Math.abs(nrm.getZ(k));
+          uv[j] = ny > 0.7 ? 5 / 6 : nz > nx ? 3 / 6 : 1 / 6;
+          uv[j + 1] = (pos[i + 1] - z0) / pitch;
+        }
+        g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+        nest ||= nestSides();
+        mats = mats.map(() => nest);
+      }
+      const mesh = new THREE.Mesh(g, mats);
+      if (print) {
+        const inside = new THREE.Mesh(g, bare);
+        inside.frustumCulled = false;
+        inside.castShadow = inside.receiveShadow = true;
+        mesh.add(inside);
+      }
+      mesh.frustumCulled = false;                       // parts stretch and travel; nothing is worth culling
+      mesh.castShadow = mesh.receiveShadow = lit;
+      mesh.position.set(...B(...p.loc0));
+      mesh.scale.set(p.scl0[0], p.scl0[2], p.scl0[1]);
+      const [w, x, y, z] = p.rot0;
+      mesh.quaternion.set(x, z, -y, w);
+      mesh.visible = !!p.vis0;
+      this.scene.add(mesh);
+      const part = { name, p, mesh, pid };
+      if (name === m.tortilla.name) this.tortilla = part;
+      this.parts.push(part);
+      id += 1;
+    }
+    if (id >= 32768) throw new Error("too many parts to number");
+    if (!this.tortilla) throw new Error("no tortilla among the parts");
+    this.frame = -1;
+    // each hopper's reach, at rest, for a pointer to find it by
+    this.scene.updateMatrixWorld(true);
+    this.hoppers = (m.stations || []).map((s, i) => {
+      const box = new THREE.Box3();
+      for (const { name, p, mesh } of this.parts) if (p.station === i && HOPPER_BODY.test(name)) box.expandByObject(mesh);
+      return { ...s, i, box: box.expandByScalar(0.004) };
+    }).filter((h) => !h.box.isEmpty());
+  }
+
+  // the hopper a ray meets first, or null
+  hopperOn(ray) {
+    let best = null, near = Infinity;
+    const hit = new THREE.Vector3();
+    for (const h of this.hoppers) {
+      if (ray.intersectBox(h.box, hit)) {
+        const d = hit.distanceTo(ray.origin);
+        if (d < near) { near = d; best = h; }
+      }
+    }
+    return best;
+  }
+
+  // the film's frames as a time line: positions between two frames are mixed, what shows and its colour are not
+  at(t) {
+    const { fps, frames } = this.m;
+    const f = Math.min(Math.max(t * fps, 0), frames - 1);
+    const f0 = Math.floor(f);
+    return { f0, f1: Math.min(f0 + 1, frames - 1), u: f - f0, fn: Math.round(f) };
+  }
+
+  pose(t) {
+    const { tracks } = this.m;
+    const { f0, f1, u, fn } = this.at(t);
+    const mix = (a, b) => a + (b - a) * u;
+    for (const { p, mesh } of this.parts) {
+      if (p.loc !== undefined) {
+        const a = tracks[p.loc][f0], b = tracks[p.loc][f1];
+        mesh.position.set(...B(mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])));
+      }
+      if (p.scl !== undefined) {
+        const a = tracks[p.scl][f0], b = tracks[p.scl][f1];
+        mesh.scale.set(mix(a[0], b[0]), mix(a[2], b[2]), mix(a[1], b[1]));
+      }
+      if (p.vis !== undefined) mesh.visible = !!tracks[p.vis][fn];
+      if (p.mat !== undefined && this.look !== "lit") mesh.material[0] = this.mats[tracks[p.mat][fn]];
+    }
+    this.bendTortilla(f0, f1, u);
+  }
+
+  // the tortilla is a disc bent along its fold line, as taqueria_anim.py's set_tortilla bends it
+  bendTortilla(f0, f1, u) {
+    const { paths, tortilla: tt, cy } = this.m;
+    let path = paths[u < 0.5 ? f0 : f1];
+    const a = paths[f0], b = paths[f1];
+    if (a && b && a.length === b.length) path = a.map((q, i) => [q[0] + (b[i][0] - q[0]) * u, q[1] + (b[i][1] - q[1]) * u]);
+    const mesh = this.tortilla.mesh;
+    mesh.visible = !!path;
+    if (!path) return;
+    const R = tt.r;
+    const mid = Math.floor(path.length / 2);
+    const arms = [path.slice(0, mid + 1).reverse(), path.slice(mid)];
+    const rings = arms.map((arm) => {
+      const pts = [];
+      let s = 0;
+      for (let k = 0; k + 1 < arm.length; k += 1) {
+        const [ax, az] = arm[k], [bx, bz] = arm[k + 1];
+        const seg = Math.hypot(bx - ax, bz - az);
+        const n = Math.max(2, Math.floor(seg / 0.006));
+        for (let i = 0; i < n; i += 1) {
+          const w = i / n;
+          pts.push([s + seg * w, ax + (bx - ax) * w, az + (bz - az) * w]);
+        }
+        s += seg;
+      }
+      const last = arm[arm.length - 1];
+      pts.push([Math.min(s, R), last[0], last[1]]);
+      return pts;
+    });
+    const line = rings[0].reverse().concat(rings[1].slice(1));
+    const pos = new Float32Array(line.length * 6);
+    line.forEach(([s, x, z], i) => {
+      const h = Math.sqrt(Math.max(R * R - s * s, 0));
+      pos.set([...B(x, cy - h, z), ...B(x, cy + h, z)], i * 6);
+    });
+    const idx = [];
+    for (let i = 0; i + 1 < line.length; i += 1) idx.push(2 * i, 2 * i + 2, 2 * i + 3, 2 * i, 2 * i + 3, 2 * i + 1);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    g.setAttribute("pid", new THREE.BufferAttribute(new Float32Array(line.length * 2).fill(this.tortilla.pid), 1));
+    g.setIndex(idx);
+    g.addGroup(0, idx.length, 0);
+    if (this.look === "lit") g.computeVertexNormals();
+    mesh.geometry.dispose();
+    mesh.geometry = g;
+    mesh.position.set(0, 0, 0);
+    mesh.scale.set(1, 1, 1);
+    mesh.quaternion.identity();
+    mesh.material = [this.look === "lit" ? this.surfaces.tortilla : this.mats[tt.material]];
+  }
+
+  // a shot as the film frames it: centre x and z in metres on the machine's centre line, and the width it shows
+  shot(view, t) {
+    const s = this.m.shots[view];
+    const { f0, f1, u } = this.at(t);
+    return s[f0].map((v, i) => v + (s[f1][i] - v) * u);
+  }
+}
+
+/* ---- the painter: four passes a view, all in the view's own pixels */
+const QUAD_V = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }";
+
+const ID_V = `
+attribute float pid;
+varying float vPid;
+varying vec3 vView;
+void main(){
+  vPid = pid;
+  vec4 mv = modelViewMatrix * vec4(position, 1.);
+  vView = mv.xyz;
+  gl_Position = projectionMatrix * mv;
+}`;
+const ID_F = `
+varying float vPid;
+varying vec3 vView;
+vec2 enc(vec3 n){
+  n /= abs(n.x) + abs(n.y) + abs(n.z);
+  vec2 e = n.xy;
+  if (n.z < 0.) e = (1. - abs(e.yx)) * vec2(e.x >= 0. ? 1. : -1., e.y >= 0. ? 1. : -1.);
+  return e * .5 + .5;
+}
+void main(){
+  vec3 n = normalize(cross(dFdx(vView), dFdy(vView)));   // the face's own facing, whatever the part's shading
+  float p = floor(vPid + .5);
+  gl_FragColor = vec4(mod(p, 256.) / 255., floor(p / 256.) / 255., enc(n));
+}`;
+
+const EDGE_F = `
+uniform sampler2D tId, tDepth;
+uniform vec2 px;
+uniform float near, far, cosCrease, zThr;
+varying vec2 vUv;
+vec3 dec(vec2 e){
+  e = e * 2. - 1.;
+  vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y));
+  float t = max(-n.z, 0.);
+  n.x += n.x >= 0. ? -t : t;
+  n.y += n.y >= 0. ? -t : t;
+  return normalize(n);
+}
+void read(vec2 uv, out float id, out bool food, out float z, out vec3 n){
+  vec4 a = texture2D(tId, uv);
+  float g = floor(a.g * 255. + .5);
+  id = floor(a.r * 255. + .5) + mod(g, 128.) * 256.;
+  food = g >= 128.;
+  z = near + texture2D(tDepth, uv).x * (far - near);
+  n = dec(a.ba);
+}
+void main(){
+  float ia, ib, za, zb; bool fa, fb; vec3 na, nb;
+  read(vUv, ia, fa, za, na);
+  float em = 0., ef = 0.;
+  ${[[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => `
+  read(vUv + vec2(${x}., ${y}.) * px, ib, fb, zb, nb);
+  if (ia != ib) {
+    bool f = ia == 0. ? fb : ib == 0. ? fa : (za <= zb ? fa : fb);
+    if (f) ef = 1.; else em = 1.;
+  } else if (ia != 0.) {
+    if (abs(za - zb) > zThr) { if (fa) ef = 1.; else em = 1.; }
+    else if (!fa && dot(na, nb) < cosCrease) em = 1.;
+  }`).join("")}
+  gl_FragColor = vec4(em, ef, 0., 1.);
+}`;
+
+const REACH = 8;                                // the widest half line, in device pixels, the passes can draw
+const ROW_F = `
+uniform sampler2D tE;
+uniform vec2 px;
+uniform float reach;
+varying vec2 vUv;
+void main(){
+  float dm = reach + 1., df = reach + 1.;
+  for (int i = -${REACH}; i <= ${REACH}; i++) {
+    float d = abs(float(i));
+    if (d > reach) continue;
+    vec2 e = texture2D(tE, vUv + vec2(float(i), 0.) * px).rg;
+    if (e.r > .5) dm = min(dm, d);
+    if (e.g > .5) df = min(df, d);
+  }
+  gl_FragColor = vec4(dm / 255., df / 255., 0., 1.);
+}`;
+const INK_F = `
+uniform sampler2D tRow, tCol, tId;
+uniform vec2 px;
+uniform float reach, hm, hf, circle;
+uniform vec3 cocoa, cream;
+varying vec2 vUv;
+void main(){
+  if (circle > 0.) { vec2 q = vUv * 2. - 1.; if (dot(q, q) > 1.) discard; }
+  float dm = 1e4, df = 1e4;
+  for (int j = -${REACH}; j <= ${REACH}; j++) {
+    float y = float(j);
+    if (abs(y) > reach) continue;
+    vec2 h = texture2D(tRow, vUv + vec2(0., y) * px).rg * 255.;
+    dm = min(dm, h.r * h.r + y * y);
+    df = min(df, h.g * h.g + y * y);
+  }
+  float ink = max(clamp(hm - sqrt(dm), 0., 1.), clamp(hf - sqrt(df), 0., 1.));
+  vec4 a = texture2D(tId, vUv);
+  vec3 fill = a.r + a.g < .5 / 255. ? cream : texture2D(tCol, vUv).rgb;
+  gl_FragColor = vec4(mix(fill, cocoa, ink), 1.);
+}`;
+
+export class Painter {
+  constructor(machine, canvas) {
+    const T = machine.THREE;
+    this.T = T;
+    this.m = machine;
+    this.r =new T.WebGLRenderer({ canvas, antialias: false, alpha: false });
+    this.r.outputColorSpace = T.LinearSRGBColorSpace;
+    this.r.autoClear = false;
+    this.r.setClearColor(new T.Color(machine.m.cream), 1);
+    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2));
+    this.quad.frustumCulled = false;
+    this.flat = new T.Scene();
+    this.flat.add(this.quad);
+    this.qcam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.idMat = new T.ShaderMaterial({ vertexShader: ID_V, fragmentShader: ID_F, side: T.DoubleSide });
+    const sh = (frag, uniforms) => new T.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
+    this.edge = sh(EDGE_F, { tId: { value: null }, tDepth: { value: null }, px: { value: new T.Vector2() },
+      near: { value: 0.1 }, far: { value: 60 }, cosCrease: { value: Math.cos((180 - machine.m.crease_deg) * Math.PI / 180) }, zThr: { value: 0.02 } });
+    this.row = sh(ROW_F, { tE: { value: null }, px: { value: new T.Vector2() }, reach: { value: 3 } });
+    this.ink = sh(INK_F, { tRow: { value: null }, tCol: { value: null }, tId: { value: null }, px: { value: new T.Vector2() },
+      reach: { value: 3 }, hm: { value: 1.3 }, hf: { value: 0.55 }, circle: { value: 0 },
+      cocoa: { value: new T.Color(machine.m.cocoa) }, cream: { value: new T.Color(machine.m.cream) } });
+    this.targets = {};
+  }
+
+  size(w, h, dpr) {
+    this.dpr = dpr;
+    this.r.setPixelRatio(dpr);
+    this.r.setSize(w, h, false);
+    this.r.setScissorTest(false);
+    this.r.setRenderTarget(null);
+    this.r.clear();
+  }
+
+  // the render targets for a view of w x h device pixels, made once and kept
+  set(key, w, h) {
+    const T = this.T;
+    let s = this.targets[key];
+    if (s && s.w === w && s.h === h) return s;
+    if (s) for (const t of [s.col, s.id, s.e, s.row]) t.dispose();
+    const opt = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false };
+    s = { w, h, col: new T.WebGLRenderTarget(w, h, opt), id: new T.WebGLRenderTarget(w, h, opt),
+          e: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }), row: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }) };
+    s.id.depthTexture = new T.DepthTexture(w, h);
+    this.targets[key] = s;
+    return s;
+  }
+
+  // one view into a rect of the canvas, in CSS pixels from its top left; line and food are full line widths in CSS px
+  view(key, camera, rect, { line, food, circle = false }) {
+    const { r, T } = this;
+    const dpr = this.dpr;
+    const w = Math.max(1, Math.round(rect.w * dpr)), h = Math.max(1, Math.round(rect.h * dpr));
+    const s = this.set(key, w, h);
+    const px = new T.Vector2(1 / w, 1 / h);
+    const scene = this.m.scene;
+    r.setScissorTest(false);
+    r.setRenderTarget(s.col); r.setClearColor(0xffffff, 1); r.clear(); r.render(scene, camera);
+    scene.overrideMaterial = this.idMat;
+    r.setRenderTarget(s.id); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
+    scene.overrideMaterial = null;
+    const pass = (mat, target) => { this.quad.material = mat; r.setRenderTarget(target); r.render(this.flat, this.qcam); };
+    this.edge.uniforms.tId.value = s.id.texture; this.edge.uniforms.tDepth.value = s.id.depthTexture;
+    this.edge.uniforms.px.value.copy(px); this.edge.uniforms.near.value = camera.near; this.edge.uniforms.far.value = camera.far;
+    pass(this.edge, s.e);
+    const hm = line * dpr / 2, hf = food * dpr / 2;
+    const reach = Math.min(REACH, Math.ceil(Math.max(hm, hf)) + 1);
+    this.row.uniforms.tE.value = s.e.texture; this.row.uniforms.px.value.copy(px); this.row.uniforms.reach.value = reach;
+    pass(this.row, s.row);
+    const u = this.ink.uniforms;
+    u.tRow.value = s.row.texture; u.tCol.value = s.col.texture; u.tId.value = s.id.texture; u.px.value.copy(px);
+    u.reach.value = reach; u.hm.value = hm; u.hf.value = hf; u.circle.value = circle ? 1 : 0;
+    this.quad.material = this.ink;
+    r.setRenderTarget(null);
+    const H = r.domElement.height / dpr;
+    r.setViewport(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.setScissor(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.setScissorTest(true);
+    r.render(this.flat, this.qcam);
+    r.setScissorTest(false);
+    r.setViewport(0, 0, r.domElement.width / dpr, H);
+    r.setClearColor(new T.Color(this.m.m.cream), 1);
+  }
+}
+
+/* ---- the lit stage (Jesse, 3 Dec: "real materials lit in comunas colours"), lit the way the established arm livery
+   render is lit (Drive comuna/robot-bar/photoreal-11-nov/arm-livery/comuna-arm-livery-A-cocoa-caps.png): one big soft
+   box above and in front to the left, a blush room that fills the shadows warm, a dark card off to the right so the
+   steel shows its bands. The light comes mostly from the room; a weak key from the soft box's direction draws the soft
+   shadow under the machine, and a contact pass darkens where parts meet, as a real machine is darker in its corners.
+   Colours are left as lit, no film curve: Comuna's hex values are what a face square to the light shows. */
+function studio(T) {
+  const room = new T.Scene();
+  const basic = (c) => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
+  const walls = new T.Mesh(new T.BoxGeometry(18, 9, 18), basic(new T.Color(0xc9aaa6)));
+  walls.material.side = T.BackSide;
+  walls.position.y = 4;
+  room.add(walls);
+  const floor = new T.Mesh(new T.PlaneGeometry(18, 18), basic(new T.Color(0x9c8a86)));
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.y = -0.49;
+  room.add(floor);
+  const card = (w, h, colour, at, aim) => {
+    const m = new T.Mesh(new T.PlaneGeometry(w, h), basic(colour));
+    m.position.set(...at);
+    m.lookAt(...aim);
+    room.add(m);
+  };
+  card(6, 4, new T.Color(9, 8.8, 8.5), [-4, 6, 5], [0, 0, 0]);       // the soft box, above and in front to the left
+  card(1.2, 5, new T.Color(3, 2.9, 2.8), [7, 3, -3], [0, 1, 0]);     // a strip behind right: the rim
+  card(3, 5, new T.Color(0x2a1a1a), [6, 2.5, 5], [0, 1, 0]);         // the dark card off to the right
+  return room;
+}
+
+const AO_F = `
+uniform sampler2D tId, tDepth;
+uniform vec2 halfSize;
+uniform float near, far, radius;
+uniform vec3 kernel[16];
+varying vec2 vUv;
+vec3 dec(vec2 e){
+  e = e * 2. - 1.;
+  vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y));
+  float t = max(-n.z, 0.);
+  n.x += n.x >= 0. ? -t : t;
+  n.y += n.y >= 0. ? -t : t;
+  return normalize(n);
+}
+vec3 at(vec2 uv){ return vec3((uv * 2. - 1.) * halfSize, -(near + texture2D(tDepth, uv).x * (far - near))); }
+void main(){
+  if (texture2D(tDepth, vUv).x >= 1.) { gl_FragColor = vec4(1.); return; }
+  vec3 p = at(vUv), n = dec(texture2D(tId, vUv).ba);
+  vec2 cell = mod(floor(gl_FragCoord.xy), 4.);
+  float turn = (cell.x + cell.y * 4.) / 16. * 6.2832;               // a 4 by 4 turn of the kernel, smoothed away after
+  vec3 r = vec3(cos(turn), sin(turn), 0.);
+  vec3 t = normalize(r - n * dot(r, n)), b = cross(n, t);
+  float occ = 0.;
+  for (int i = 0; i < 16; i++) {
+    vec3 k = kernel[i];
+    vec3 s = p + (t * k.x + b * k.y + n * k.z) * radius;
+    vec2 uv = s.xy / halfSize * .5 + .5;
+    // a sample off the edge of the view reads the edge's depth, which closes in a floor running away at the top:
+    // the view knows nothing past its edge, so it counts as open
+    if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) continue;
+    float z = at(uv).z;
+    occ += step(s.z + .0015, z) * smoothstep(0., 1., radius / max(abs(p.z - z), 1e-4));
+  }
+  gl_FragColor = vec4(vec3(1. - occ / 16.), 1.);
+}`;
+const SOFT_F = `
+uniform sampler2D tAo, tDepth;
+uniform vec2 px;
+uniform float near, far, strength;
+varying vec2 vUv;
+void main(){
+  float z0 = texture2D(tDepth, vUv).x * (far - near), sum = 0., w = 0.;
+  for (int j = -2; j < 2; j++) for (int i = -2; i < 2; i++) {
+    vec2 uv = vUv + (vec2(float(i), float(j)) + .5) * px;
+    float k = step(abs(texture2D(tDepth, uv).x * (far - near) - z0), .03);
+    sum += texture2D(tAo, uv).r * k; w += k;
+  }
+  float ao = w > 0. ? sum / w : 1.;
+  gl_FragColor = vec4(vec3(mix(1., ao, strength)), 1.);
+}`;
+
+export class Stage {
+  constructor(machine, canvas, { exposure = 1, ao = 0.85, radius = 0.05 } = {}) {
+    const T = machine.THREE;
+    this.T = T;
+    this.m = machine;
+    const r = (this.r = new T.WebGLRenderer({ canvas, antialias: true, alpha: false }));
+    r.outputColorSpace = T.SRGBColorSpace;
+    r.toneMapping = T.NoToneMapping;
+    r.toneMappingExposure = exposure;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = T.VSMShadowMap;
+    r.autoClear = false;
+    this.cream = new T.Color(machine.m.cream);
+    const scene = machine.scene;
+    const pm = new T.PMREMGenerator(r);
+    scene.environment = pm.fromScene(studio(T), 0.03).texture;
+    pm.dispose();
+    for (const mat of new Set(machine.parts.flatMap(({ mesh }) => mesh.material))) mat.envMapIntensity = exposure;
+
+    // the floor and the key, fitted to the machine as it stands at rest
+    scene.updateMatrixWorld(true);
+    const box = new T.Box3();
+    for (const { mesh, p } of machine.parts) if (!p.food && mesh.visible) box.expandByObject(mesh);
+    this.box = box;
+    const c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+    const reach = size.length() / 2 + 0.3;
+    const ground = new T.Mesh(new T.PlaneGeometry(reach * 6, reach * 6), new T.ShadowMaterial({ color: new T.Color(machine.m.cocoa), opacity: 0.22 }));
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.set(c.x, box.min.y + 0.0005, c.z);
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const key = new T.DirectionalLight(0xffffff, 0.9 * exposure);
+    key.position.copy(c).add(new T.Vector3(-4, 6, 5).normalize().multiplyScalar(reach * 3));
+    key.target.position.copy(c);
+    key.castShadow = true;
+    const sc = key.shadow.camera;
+    sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 0.1; sc.far = reach * 6;
+    key.shadow.mapSize.set(2048, 2048);
+    key.shadow.radius = 10;
+    key.shadow.blurSamples = 16;
+    key.shadow.bias = -0.0005;
+    scene.add(key, key.target);
+    this.key = key;
+
+    // the contact pass: each part's facing and depth, then how much of the hemisphere above each point is closed in
+    this.normalMat = new T.ShaderMaterial({ vertexShader: ID_V, fragmentShader: ID_F, side: T.DoubleSide });
+    const kernel = [];
+    for (let i = 0; i < 16; i += 1) {
+      const a = (i * 2.399963) % (2 * Math.PI), z = 0.15 + 0.85 * ((i * 0.618034) % 1);
+      const v = new T.Vector3(Math.cos(a) * Math.sqrt(1 - z * z), Math.sin(a) * Math.sqrt(1 - z * z), z);
+      v.multiplyScalar(0.15 + 0.85 * ((i + 1) / 16) ** 2);
+      kernel.push(v);
+    }
+    const sh = (frag, uniforms, extra = {}) => new T.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, ...extra });
+    this.aoMat = sh(AO_F, { tId: { value: null }, tDepth: { value: null }, halfSize: { value: new T.Vector2() },
+      near: { value: 0.1 }, far: { value: 60 }, radius: { value: radius }, kernel: { value: kernel } });
+    this.softMat = sh(SOFT_F, { tAo: { value: null }, tDepth: { value: null }, px: { value: new T.Vector2() },
+      near: { value: 0.1 }, far: { value: 60 }, strength: { value: ao } },
+      { blending: T.MultiplyBlending, premultipliedAlpha: true, transparent: true });
+    this.quad = new T.Mesh(new T.PlaneGeometry(2, 2));
+    this.quad.frustumCulled = false;
+    this.flat = new T.Scene();
+    this.flat.add(this.quad);
+    this.qcam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    this.targets = {};
+  }
+
+  size(w, h, dpr) {
+    this.dpr = dpr;
+    this.r.setPixelRatio(dpr);
+    this.r.setSize(w, h, false);
+    this.r.setScissorTest(false);
+    this.r.setClearColor(this.cream, 1);
+    this.r.clear();
+  }
+
+  // the contact pass works at one sample a CSS pixel and is smoothed up; made once a view size and kept
+  set(key, w, h) {
+    const T = this.T;
+    let s = this.targets[key];
+    if (s && s.w === w && s.h === h) return s;
+    if (s) for (const t of [s.id, s.ao]) t.dispose();
+    const opt = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false };
+    s = { w, h, id: new T.WebGLRenderTarget(w, h, opt), ao: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }) };
+    s.id.depthTexture = new T.DepthTexture(w, h);
+    this.targets[key] = s;
+    return s;
+  }
+
+  // the hopper under a point given in CSS pixels from the canvas's top left, seen through a view's camera and rect
+  hopperAt(camera, rect, x, y) {
+    const T = this.T;
+    const ndc = new T.Vector2(((x - rect.x) / rect.w) * 2 - 1, -((y - rect.y) / rect.h) * 2 + 1);
+    if (Math.abs(ndc.x) > 1 || Math.abs(ndc.y) > 1) return null;
+    this.caster ||= new T.Raycaster();
+    this.caster.setFromCamera(ndc, camera);
+    return this.m.hopperOn(this.caster.ray);
+  }
+
+  // one view into a rect of the canvas, in CSS pixels from its top left
+  view(camera, rect, key = "main") {
+    const { r } = this;
+    const scene = this.m.scene;
+    const s = this.set(key, Math.max(1, Math.round(rect.w)), Math.max(1, Math.round(rect.h)));
+    scene.overrideMaterial = this.normalMat;
+    r.setRenderTarget(s.id); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
+    scene.overrideMaterial = null;
+    const u = this.aoMat.uniforms;
+    u.tId.value = s.id.texture; u.tDepth.value = s.id.depthTexture;
+    u.halfSize.value.set((camera.right - camera.left) / 2, (camera.top - camera.bottom) / 2);
+    u.near.value = camera.near; u.far.value = camera.far;
+    this.quad.material = this.aoMat;
+    r.setRenderTarget(s.ao); r.render(this.flat, this.qcam);
+
+    r.setRenderTarget(null);
+    const H = r.domElement.height / this.dpr;
+    r.setViewport(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.setScissor(rect.x, H - rect.y - rect.h, rect.w, rect.h);
+    r.setScissorTest(true);
+    r.setClearColor(this.cream, 1);
+    r.clear();
+    r.render(scene, camera);
+    const v = this.softMat.uniforms;
+    v.tAo.value = s.ao.texture; v.tDepth.value = s.id.depthTexture; v.px.value.set(1 / s.w, 1 / s.h);
+    v.near.value = camera.near; v.far.value = camera.far;
+    this.quad.material = this.softMat;
+    r.render(this.flat, this.qcam);
+    r.setScissorTest(false);
+  }
+}
+
+/* ---- the film's line, in CSS pixels, for a view shown `shown` CSS pixels wide. Freestyle draws a 2.6 line 6 px wide:
+   measured on the film's own frames at 12 s, dark runs across every line of the main view and of the close view. */
+const FREESTYLE = 6 / 2.6;
+export function lineWidths(machine, view, shown) {
+  const { line_px: lp, views } = machine.m;
+  const k = FREESTYLE * shown / (view === "main" ? views.main : views.close);
+  return { line: lp.machine * k, food: (view === "main" ? lp.food_main : lp.food_close) * k };
+}
+
+/* ---- a camera on a shot, looking along the film's line of sight unless it has been turned: yaw about the upright and
+   pitch, in radians, added to the film's */
+export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch: 0 }) {
+  const [x, z, width] = shot;
+  const m = machine.m;
+  let [lx, ly, lz] = m.look;
+  if (turn.yaw || turn.pitch) {
+    const r = Math.hypot(lx, ly), yaw = Math.atan2(ly, lx) + turn.yaw;
+    const pitch = Math.min(Math.max(Math.atan2(lz, r) + turn.pitch, -0.2), 1.45);
+    lx = Math.cos(pitch) * Math.cos(yaw); ly = Math.cos(pitch) * Math.sin(yaw); lz = Math.sin(pitch);
+  }
+  const look = new T.Vector3(...B(lx, ly, lz)).normalize();
+  const centre = new T.Vector3(...B(x, m.cy, z));
+  const f = look.clone().negate();
+  const hint = Math.abs(f.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(0, 0, -1);
+  const right = f.clone().cross(hint).normalize();
+  const up = right.clone().cross(f);
+  cam.position.copy(centre).addScaledVector(look, 20);
+  cam.up.copy(up);
+  cam.lookAt(centre);
+  cam.left = -width / 2; cam.right = width / 2;
+  cam.top = width / 2 * aspect; cam.bottom = -width / 2 * aspect;
+  cam.near = 0.1; cam.far = 60;
+  cam.updateProjectionMatrix();
+  cam.updateMatrixWorld();
+}
+
+/* ---- what a hopper's label says: its food, the portion a taco takes, how it is held, from the ingredient sheet */
+export function hopperLabel(h) {
+  return [h.name, `${h.g} g a taco`, `Held at ${h.held}`];
+}
