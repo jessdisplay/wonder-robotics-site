@@ -1,4 +1,4 @@
-/* The Creek St taco machine, live (Jesse, 3 Dec 2026: "Full 3D model", "Yes, build it"). CONCEPT.
+/* The taco machine, live (Jesse, 3 Dec 2026: "Full 3D model", "Yes, build it"). CONCEPT.
    The 3D film's machine, drawn in the browser the way the film draws it: flat fills in the film's colours under one
    cocoa line, 2.6 px where the film's main view is 1234 px wide, finer on the food. Every part and every move comes
    from taqueria_web.py, which samples the film's own Blender scene, so the page and the film cannot disagree.
@@ -16,7 +16,8 @@ let THREE;
 const B = (x, y, z) => [x, z, -y];          // Blender (z up) to three.js (y up)
 
 export async function loadMachine(src) {
-  THREE = await import(src.three);
+  // every path is the page's, as fetch reads them; a bare import would read three.js's path from this file instead
+  THREE = await import(new URL(src.three, document.baseURI).href);
   const look = src.look || "line";
   // the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light
   THREE.ColorManagement.enabled = look === "lit";
@@ -38,14 +39,14 @@ export async function loadMachine(src) {
     await Promise.all(["wall", "end"].map((k) => loader.loadAsync(`${src.print}sleeve-${k}.jpg`).then(
       (t) => { prints[k] = t; }, () => console.warn(`no print for the sleeve's ${k}; it shows in its own colour`))));
   }
-  return new Machine(motion, bin, look, food, prints);
+  return new Machine(motion, bin, look, src.blank ? {} : food, src.blank ? {} : prints, !!src.blank);
 }
 
 const WET = /^(guac|aioli|salsa|onion|pico)$/;          // foods with a sheen; the rest are matte
 const HOPPER_BODY = /^(jacket|tube|cart|cone|valve|nozzle|flange|gearbox|motor|col_)/;   // what a pointer finds a hopper by
 
-/* ---- the lit model's finishes (Jesse, 3 Dec: "real materials lit in comunas colours"). Food contact is stainless, as
-   the spec sheet has it; the rest wears Comuna's colours the way its arms do: rose pink bodies, cocoa caps, terracotta
+/* ---- the lit model's finishes: real materials lit in the client's colours, as Jesse asked on 3 Dec. Food contact is
+   stainless, as the spec sheet has it; the rest wears the client's colours the way its arms do: rose pink bodies, cocoa caps, terracotta
    at the working joints, cream at the mounts. Every finish matte or satin; nothing glossy. */
 const FINISH = [
   [/^(tube|cart|cone|nozzle|valve|blade|linevwall|linetray|plate_|head_plate|head_rod|head_post|bar$|bar_rod|follower|guide|mag_screw|mag_guide|linerail|linerunner|linesled|linecounter|press_post|press_top)/, "steel"],
@@ -89,7 +90,7 @@ function nestSides() {
 const finishOf = (name) => (FINISH.find(([re]) => re.test(name)) || [0, "cream"])[1];
 
 class Machine {
-  constructor(m, bin, look, food = {}, prints = {}) {
+  constructor(m, bin, look, food = {}, prints = {}, blank = false) {
     const lit = look === "lit";
     const pad = (n) => n + ((4 - (n % 4)) % 4);
     const size = lit ? m.lit_corners * 12 + pad(m.lit_corners * 3) + m.lit_numbers * 4 : m.corners * 12 + m.numbers * 4;
@@ -171,7 +172,9 @@ class Machine {
         g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
         mats = mats.map(() => print);
       }
-      if (lit && p.stripes) {
+      const plain = blank && /^(sleeve_|nest_)/.test(name);
+      if (plain) mats = mats.map(() => (lit ? surfaces.board : (this.board ||= new THREE.MeshBasicMaterial({ color: m.cream, side: THREE.DoubleSide }))));
+      if (lit && p.stripes && !plain) {
         // up the nest a lip a pitch; across, the column for the way the face looks: wall, end, or a lip's top
         const [pitch, z0] = p.stripes;
         const nrm = g.getAttribute("normal");
@@ -200,7 +203,7 @@ class Machine {
       mesh.quaternion.set(x, z, -y, w);
       mesh.visible = !!p.vis0;
       this.scene.add(mesh);
-      const part = { name, p, mesh, pid };
+      const part = { name, p, mesh, pid, plain };
       if (name === m.tortilla.name) this.tortilla = part;
       this.parts.push(part);
       id += 1;
@@ -242,7 +245,7 @@ class Machine {
     const { tracks } = this.m;
     const { f0, f1, u, fn } = this.at(t);
     const mix = (a, b) => a + (b - a) * u;
-    for (const { p, mesh } of this.parts) {
+    for (const { p, mesh, plain } of this.parts) {
       if (p.loc !== undefined) {
         const a = tracks[p.loc][f0], b = tracks[p.loc][f1];
         mesh.position.set(...B(mix(a[0], b[0]), mix(a[1], b[1]), mix(a[2], b[2])));
@@ -252,7 +255,7 @@ class Machine {
         mesh.scale.set(mix(a[0], b[0]), mix(a[2], b[2]), mix(a[1], b[1]));
       }
       if (p.vis !== undefined) mesh.visible = !!tracks[p.vis][fn];
-      if (p.mat !== undefined && this.look !== "lit") mesh.material[0] = this.mats[tracks[p.mat][fn]];
+      if (p.mat !== undefined && this.look !== "lit" && !plain) mesh.material[0] = this.mats[tracks[p.mat][fn]];
     }
     this.bendTortilla(f0, f1, u);
   }
@@ -505,12 +508,12 @@ export class Painter {
   }
 }
 
-/* ---- the lit stage (Jesse, 3 Dec: "real materials lit in comunas colours"), lit the way the established arm livery
-   render is lit (Drive comuna/robot-bar/photoreal-11-nov/arm-livery/comuna-arm-livery-A-cocoa-caps.png): one big soft
+/* ---- the lit stage, lit the way the client's established arm livery render is lit, the one filed with the job as
+   arm livery A with cocoa caps: one big soft
    box above and in front to the left, a blush room that fills the shadows warm, a dark card off to the right so the
    steel shows its bands. The light comes mostly from the room; a weak key from the soft box's direction draws the soft
    shadow under the machine, and a contact pass darkens where parts meet, as a real machine is darker in its corners.
-   Colours are left as lit, no film curve: Comuna's hex values are what a face square to the light shows. */
+   Colours are left as lit, no film curve: the client's hex values are what a face square to the light shows. */
 function studio(T) {
   const room = new T.Scene();
   const basic = (c) => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
@@ -755,4 +758,107 @@ export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch:
 /* ---- what a hopper's label says: its food, the portion a taco takes, how it is held, from the ingredient sheet */
 export function hopperLabel(h) {
   return [h.name, `${h.g} g a taco`, `Held at ${h.held}`];
+}
+
+/* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It fills its
+   box, plays the film's time line while it is on screen, turns when dragged, and names the hopper under the pointer or
+   a tap. Anyone who asks for less motion gets it still, at the middle of the film. If the browser cannot draw it, the
+   box keeps the picture it was given and the reason goes to the console: a page never shows a broken model.
+   Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look }) */
+export async function mountLive(box, src, { look = "line" } = {}) {
+  const canvas = document.createElement("canvas");
+  canvas.className = "live-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  let m, paint;
+  try {
+    m = await loadMachine({ ...src, look });
+    paint = look === "lit" ? new Stage(m, canvas) : new Painter(m, canvas);
+  } catch (e) {
+    console.warn("the live model will not draw here, so the picture stays", e);
+    return null;
+  }
+  const T = m.THREE;
+  box.append(canvas);
+  box.classList.add("is-live");
+  const tip = document.createElement("div");
+  tip.className = "live-tip";
+  tip.hidden = true;
+  box.append(tip);
+
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const film = m.m.views.mainH / m.m.views.main;              // the film's main view, height over width
+  const cam = new T.OrthographicCamera();
+  const turn = { yaw: 0, pitch: 0 };
+  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, seen = false, raf = 0, last = 0, drag = null;
+
+  function fit() {
+    w = box.clientWidth; h = box.clientHeight;
+    if (!w || !h) return false;
+    // at most about 8 million pixels drawn, so a 3440 screen at 2x stays smooth
+    const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8e6 / (w * h)));
+    paint.size(w, h, dpr);
+    rect = { x: 0, y: 0, w, h };
+    return true;
+  }
+  function draw() {
+    if (!rect) return;
+    m.pose(t);
+    const [x, z, width] = m.shot("main", t);
+    // a window wider than the film's shows all of the film's height and more of the line either side
+    const aspect = h / w, wide = aspect < film ? width * film / aspect : width;
+    aimCamera(T, cam, m, [x, z, wide], aspect, turn);
+    if (look === "lit") paint.view(cam, rect);
+    else paint.view("main", cam, rect, lineWidths(m, "main", w * width / wide));
+  }
+  function tick(now) {
+    raf = 0;
+    if (!seen) return;
+    const dt = last ? Math.min((now - last) / 1000, 0.1) : 0;
+    last = now;
+    if (!still) t = (t + dt) % (m.m.end + 1.5);                 // a breath at the end before the next taco
+    draw();
+    if (!still) raf = requestAnimationFrame(tick);
+  }
+  const wake = () => { if (seen && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
+
+  new ResizeObserver(() => { if (fit()) draw(); }).observe(box);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { rootMargin: "10% 0px" }).observe(box);
+
+  // the hopper under a point in the box: its food, its portion and how it is held
+  const caster = new T.Raycaster();
+  function label(x, y) {
+    caster.setFromCamera(new T.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
+    const hp = m.hopperOn(caster.ray);
+    if (!hp) { tip.hidden = true; box.style.cursor = ""; return; }
+    const [name, ...facts] = hopperLabel(hp);
+    tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }),
+      ...facts.map((f) => Object.assign(document.createElement("span"), { textContent: f })));
+    tip.hidden = false;
+    const r = tip.getBoundingClientRect();
+    tip.style.left = Math.max(12, Math.min(x + 20, w - r.width - 12)) + "px";
+    tip.style.top = Math.max(12, y - r.height - 20) + "px";
+    box.style.cursor = "pointer";
+  }
+  const at = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  canvas.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY, yaw: turn.yaw, pitch: turn.pitch, moved: false };
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", (e) => {
+    if (!drag) { if (e.pointerType === "mouse") label(...at(e)); return; }
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
+    drag.moved = true;
+    tip.hidden = true;
+    turn.yaw = drag.yaw - (dx / w) * Math.PI;
+    turn.pitch = Math.max(-0.5, Math.min(0.8, drag.pitch + (dy / h) * 1.5));
+    if (still) draw();
+  });
+  const end = (e) => { if (drag && !drag.moved) label(...at(e)); drag = null; };
+  canvas.addEventListener("pointerup", end);
+  canvas.addEventListener("pointercancel", () => { drag = null; });
+  canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) tip.hidden = true; });
+  canvas.addEventListener("dblclick", () => { turn.yaw = 0; turn.pitch = 0; if (still) draw(); });
+  if (fit()) draw();
+  return { machine: m, turn, get t() { return t; } };
 }

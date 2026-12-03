@@ -628,6 +628,18 @@
           font-size:clamp(12px,.9vw,18px);letter-spacing:.08em;text-transform:uppercase;color:#FBF4ED;text-shadow:0 1px 8px rgba(0,0,0,.45)}
   .cp-film .plate{background:#FBF4ED}
   .cp-film .plate>img,.cp-film .plate>video{object-fit:contain}
+  /* the taco machine, live: the film's own model in the lit finish, turned by a drag, each hopper named under a pointer */
+  .cp-live canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+  .cp-live canvas:active{cursor:grabbing}
+  .cp-live.is-live>img{visibility:hidden}
+  .cp-hint{position:absolute;left:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;margin:0;pointer-events:none;
+           padding:.55em .85em;border-radius:999px;background:#FBF4ED;box-shadow:0 0 0 1px #EEE0DE;
+           font-family:var(--mono);font-size:max(16px,.9vw);letter-spacing:.04em;color:#3A1515}
+  .cp-live .live-tip{position:absolute;z-index:3;pointer-events:none;background:#3A1515;color:#FBF4ED;border-radius:12px;
+           padding:.75em 1em .8em;font-size:max(18px,1.1vw);line-height:1.2;box-shadow:0 8px 24px rgba(58,21,21,.22);white-space:nowrap}
+  .cp-live .live-tip b{display:block;font-weight:500;font-size:1.15em;margin-bottom:.35em}
+  .cp-live .live-tip span{display:block;font-family:var(--mono);font-size:max(16px,.8em);line-height:1.5;color:#DCA3A5}
+  @media print{.cp-live canvas,.cp-hint,.cp-live .live-tip{display:none}.cp-live.is-live>img{visibility:visible}}
   .cp-open{color:inherit;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
   @media screen and (max-width:820px){ .cp-two,.cp-steps{grid-template-columns:1fr} }
 </style>
@@ -690,21 +702,39 @@
 
 <section class="stage" id="s5" aria-label="Slide 5. The taco machine">
   <div class="slide"><div class="in full poster cm-poster cp-film" style="--ground:#FBF4ED">
+    <div class="plate cp-live" id="cp-live" data-live-js="../../js/taqueria-live.js" data-live-three="../../vendor/three/three.module.min.js"
+         data-live-motion="../../img/deck/comuna/partner/live/taqueria-motion.json" data-live-parts="../../img/deck/comuna/partner/live/taqueria-parts.bin"
+         data-live-lit="../../img/deck/comuna/partner/live/taqueria-lit.bin" data-live-food="../../img/deck/comuna/partner/live/food/"
+         data-live-print="../../img/deck/comuna/partner/live/print/">
+      <img src="../../img/deck/comuna/partner/taqueria-live.jpg" width="3840" height="2160" alt="Concept: the taco machine for Creek Street in 3D, in Comuna's colours, every hopper on one line pushing straight down: the tortilla station, the sleeve magazine, three heated columns, three sauce cartridges and seven chilled columns, each cut open on its food">
+    </div>
+    <p class="cp-hint" data-copy="nav">Drag to turn it. Point at a hopper to see what it holds.</p>
+  </div></div>
+  <script type="module">
+    /* the live model (Jesse, 3 Dec: "wtf happened to the 3d model"): if it cannot draw here, the film's frame stays */
+    const box = document.getElementById("cp-live"), d = box.dataset;
+    import(d.liveJs).then(({ mountLive }) => mountLive(box, { three: d.liveThree, motion: d.liveMotion, parts: d.liveParts,
+      lit: d.liveLit, food: d.liveFood, print: d.livePrint }, { look: "lit" })).catch((e) => console.warn("no live model here", e));
+  </script>
+</section>
+
+<section class="stage" id="s6" aria-label="Slide 6. The taco machine, the film">
+  <div class="slide"><div class="in full poster cm-poster cp-film" style="--ground:#FBF4ED">
     <div class="plate">
-      <img src="../../img/deck/comuna/partner/taqueria-film.jpg" width="1920" height="1080" alt="Concept: the taco machine for Creek Street in 3D, every hopper on one line pushing straight down: the tortilla station, three heated columns, three sauce cartridges and seven chilled columns, the pulled pork column cut open, and the cradle that carries each taco and weighs every portion">
+      <img src="../../img/deck/comuna/partner/taqueria-film.jpg" width="1920" height="1080" alt="Concept: the 3D film, one taco along the machine, every portion weighed and timed as it lands">
       <video data-src="../../img/deck/comuna/partner/taqueria-film.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
     </div>
   </div></div>
 </section>
 
-<section class="stage" id="s6" aria-label="Slide 6. How it works">
+<section class="stage" id="s7" aria-label="Slide 7. How it works">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-how-it-works.jpg" width="3308" height="2339" alt="How it works: lay, press and fold, push, cut and weigh, the sauces, then the toppings and out"></div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-how-it-works.pdf" download>How it works, PDF</a>
   </div></div>
 </section>
 
-<section class="stage" id="s7" aria-label="Slide 7. What goes in">
+<section class="stage" id="s8" aria-label="Slide 8. What goes in">
   <div class="slide"><div class="in say-it cm dark">
     <p class="lab r">What goes in</p>
     <h2 class="big r">Every portion weighed as it lands.</h2>
@@ -714,32 +744,32 @@
       <li><b>Three sauces</b>Guacamole, chipotle aioli, spicy salsa. Pushed straight down through a nozzle</li>
       <li><b>Seven toppings</b>Cheese, lettuce, pico de gallo, pickled onion, ricotta, green apple, coriander. Chilled, pushed down and cut</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>07</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>08</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s8" aria-label="Slide 8. The ingredient list">
+<section class="stage" id="s9" aria-label="Slide 9. The ingredient list">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-ingredients.jpg" width="2339" height="1653" alt="The ingredient list: the machine from the front with its 13 hoppers numbered, the pulled pork, spicy beef and mushroom tacos as Comuna builds them, and for each hopper its food, how it is held, how it leaves, its portion and how many tacos a load makes"></div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-ingredients.pdf" download>Ingredients, PDF</a>
   </div></div>
 </section>
 
-<section class="stage" id="s9" aria-label="Slide 9. The spec sheet, the taco machine">
+<section class="stage" id="s10" aria-label="Slide 10. The spec sheet, the taco machine">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-spec-sheet.jpg" width="2339" height="1653" alt="Spec sheet: the taco machine for Creek Street, front, top, end and 3D views of its 13 hoppers, with its sizes, stations, weighing, food, cleaning and services"></div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-spec-sheet.pdf" download>Spec sheet, PDF</a>
   </div></div>
 </section>
 
-<section class="stage" id="s10" aria-label="Slide 10. Built at 365">
+<section class="stage" id="s11" aria-label="Slide 11. Built at 365">
   <div class="slide"><div class="in full poster cm-poster cp-photo" style="--ground:#D8D4CE">
     <div class="plate"><img src="../../img/deck/comuna/partner/365-first-station.jpg" width="2048" height="1152" alt="Concept: our room at 365 St Pauls Terrace, the first taco station on castors as a bare stainless rig with its arm, a chef holding a tray of tortillas and an engineer at the open frame with a laptop"></div>
     <p class="cp-tag">Concept</p>
   </div></div>
 </section>
 
-<section class="stage" id="s11" aria-label="Slide 11. The plan">
+<section class="stage" id="s12" aria-label="Slide 12. The plan">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">The plan</p>
     <h2 class="big r">Built at 365 with your chefs. Then your first shop.</h2>
@@ -749,11 +779,11 @@
       <li><b>Then</b>First fit-out, Comuna Taquer&iacute;a, 12 Creek Street</li>
       <li><b>After that</b>The next sites</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>11</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>12</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s12" aria-label="Slide 12. The next sites">
+<section class="stage" id="s13" aria-label="Slide 13. The next sites">
   <div class="slide"><div class="in say-it cm dark">
     <p class="lab r">The next sites</p>
     <h2 class="big r">Then we find experienced operators to open the next ones.</h2>
@@ -763,38 +793,38 @@
       <li><b>Each operator</b>Opens a site on the same concept and the same machine</li>
       <li><b>The terms</b>To agree</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>12</p></div>
-  </div></div>
-</section>
-
-<section class="stage" id="s13" aria-label="Slide 13. The partnership">
-  <div class="slide"><div class="in say-it cm dark">
-    <p class="lab r">The partnership</p>
-    <h2 class="big r">R&amp;D split 50/50. 5% of gross sales.</h2>
-    <p class="big-2 r">Nothing after installation on the coffee machines.</p>
     <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>13</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s14" aria-label="Slide 14. The R and D Tax Incentive">
+<section class="stage" id="s14" aria-label="Slide 14. The partnership">
+  <div class="slide"><div class="in say-it cm dark">
+    <p class="lab r">The partnership</p>
+    <h2 class="big r">R&amp;D split 50/50. 5% of gross sales.</h2>
+    <p class="big-2 r">Nothing after installation on the coffee machines.</p>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>14</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s15" aria-label="Slide 15. The R and D Tax Incentive">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#697B88;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:1;--ty:100%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/11-rd-tax.jpg" width="3888" height="1600" alt="¡GRACIAS, ATO! 43.5% of eligible R&D spend, back, through the R&D Tax Incentive, beside El Charro serenading with his vihuela. At a 25% company tax rate, for companies under $20m aggregated turnover (connected companies count). The claim goes to whoever funds and owns the R&D. Your tax adviser confirms what qualifies."></div>
   </div></div>
 </section>
 
-<section class="stage" id="s15" aria-label="Slide 15. Coffee at Newstead">
+<section class="stage" id="s16" aria-label="Slide 16. Coffee at Newstead">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#835E45;--ar:1.7778;--kw:1.3813;--Ar:2.3573;--cx:.6176;--cy:.5004;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/03-coffee.jpg" width="2652" height="1125" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines; beside it, the fork setting a rust cup on the lit grate, and a guest at 7 am taking her slate cup as the arm draws back"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s16" aria-label="Slide 16. The coffee cart, the machine">
+<section class="stage" id="s17" aria-label="Slide 17. The coffee cart, the machine">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#DBDFEB;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/03-coffee-machine.jpg" width="3888" height="1600" alt="Concept: the coffee cart clean on blush, every part branded. 2 arms, about 0.6 m reach. About 1 min a latte, the maker's figure. Up to 60 cups an hour, to be timed"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s17" aria-label="Slide 17. Two speeds">
+<section class="stage" id="s18" aria-label="Slide 18. Two speeds">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">Coffee at Newstead, on the open bench</p>
     <h2 class="big r">Two speeds.</h2>
@@ -802,49 +832,49 @@
       <div class="cp-opt"><h3>Tabletop</h3><dl><dt>Speed</dt><dd>Slower. Cups an hour to confirm</dd><dt>Price</dt><dd>In quote WR-2612-CO</dd><dt>Size</dt><dd>To confirm</dd><dt>Servicing</dt><dd>First 12 months included</dd></dl></div>
       <div class="cp-opt"><h3>Full speed</h3><dl><dt>Speed</dt><dd>Cups an hour to confirm</dd><dt>Price</dt><dd>In quote WR-2612-CO</dd><dt>Size</dt><dd>To confirm</dd><dt>Servicing</dt><dd>First 12 months included</dd></dl></div>
     </div>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>17</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>18</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s18" aria-label="Slide 18. The spec sheet, coffee">
+<section class="stage" id="s19" aria-label="Slide 19. The spec sheet, coffee">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/spec-01-coffee-bench.jpg" width="2339" height="1653" alt="Spec sheet 01: the coffee bench, front, side and top views with its sizes, output and services"></div>
     <a class="cp-get" href="/robotics/comuna/drawings/files/comuna-spec-01-coffee-cart.pdf" download>Spec sheet, PDF</a>
   </div></div>
 </section>
 
-<section class="stage" id="s19" aria-label="Slide 19. Where our machines are built">
+<section class="stage" id="s20" aria-label="Slide 20. Where our machines are built">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#CECDCD;--ar:1.7778;--kw:2.0253;--Ar:3.6006;--cx:.4972;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."></div>
   </div></div>
 </section>
 
-<section class="stage" id="s20" aria-label="Slide 20. Wonder Robotics">
+<section class="stage" id="s21" aria-label="Slide 21. Wonder Robotics">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#BC7257;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/13-team.jpg" width="5832" height="2400" alt="Wonder Robotics: Jesse Costelloe, design and fabrication; Ryan Edwards, commercial; Logan Baker, marketing; Gino Feng, engineering and robotics; Peter White, advisor, franchising; Don Sanka Small, advisor, growth"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s21" aria-label="Slide 21. The price">
+<section class="stage" id="s22" aria-label="Slide 22. The price">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">The price</p>
     <h2 class="big r">Every line priced in quote WR-2612-CO.</h2>
     <p class="big-2 r"><a class="cp-open" href="https://wonder.fish/robotics/comuna-partnership/quote/">Open the quote <span aria-hidden="true">&nearr;</span></a></p>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>21</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>22</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s22" aria-label="Slide 22. Ownership">
+<section class="stage" id="s23" aria-label="Slide 23. Ownership">
   <div class="slide"><div class="in say-it own cm dark">
     <p class="lab r">Ownership</p>
     <h2 class="big r">This concept is ours until it is yours.</h2>
     <p class="own-text r">The concepts in this deck, the coffee bench, the taco machine and its stations, the test kitchen and its plan, their designs, drawings, films and renders, and this deck itself, belong to Wonder Byte Technology Pty Ltd (ACN 649 247 156), trading as Wonder Robotics, and are shared in confidence for evaluation only. Without a signed agreement and the deposit paid, none of it may be used, copied, adapted, shared or built, and nor may anything substantially similar to it in look, layout or design, by you or by anyone acting for you. The Comuna name and marks are yours, and so is the Creek Street concept render.</p>
     <img class="cm-sun" src="../../img/deck/comuna/sun-cream.png" width="580" height="416" alt="">
-    <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p><p>22</p></div>
+    <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p><p>23</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s23" aria-label="Slide 23. Wonder Robotics, Fortitude Valley">
+<section class="stage" id="s24" aria-label="Slide 24. Wonder Robotics, Fortitude Valley">
   <div class="slide cm-close"><div class="in">
     <img class="sweep" src="../../img/deck/harvey-norman/plate-clean.jpg" width="2400" height="1340" alt="">
     <div class="sheet">
@@ -1179,7 +1209,7 @@
 
 <nav class="nav" aria-label="Slide controls">
   <button type="button" id="prev" aria-label="Previous slide">&#8592;</button>
-  <output id="count" aria-live="polite">01 / 23</output>
+  <output id="count" aria-live="polite">01 / 24</output>
   <button type="button" id="next" aria-label="Next slide">&#8594;</button>
   <button type="button" id="full" aria-label="Full screen">&#x26F6;</button>
 </nav>

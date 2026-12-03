@@ -194,6 +194,14 @@ def main():
         # a film the scroll plays (src/scrub.js) names its frames once, with {n} for the frame number
         for path, count in re.findall(r'data-frames="' + u + r'((?:img)/[^"]+)" data-count="(\d+)"', seen):
             files |= {path.replace("{n}", f"{i:03d}") for i in range(int(count))}
+        # a live model (js/taqueria-live.js) names its code, three.js and its data on its box; a folder brings its files
+        for path in re.findall(r'data-live-[a-z]+="' + u + r'((?:img|js|vendor)/[^"?\s]+)"', seen):
+            if path.endswith("/"):
+                if not (HERE / path).is_dir():
+                    sys.exit(f"{name}: no such folder, {path}")
+                files |= {str(p.relative_to(HERE)) for p in (HERE / path).iterdir() if p.is_file() and not p.name.startswith(".")}
+            else:
+                files.add(path)
         for f in files:
             if not (HERE / f).exists():
                 sys.exit(f"{name}: no such file, {f}")
