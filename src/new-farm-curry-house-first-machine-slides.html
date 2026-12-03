@@ -108,9 +108,13 @@
   /* The build carries this style block, never a link: the poster weights and the wordmark face load from here. */
   /* The posters, in the deck's green and gold (share=): huge stacked capitals in Host Grotesk at 800, one gold italic line,
      the machine on a panel or the photograph behind, a plain green ground with no pattern. */
+  /* The Download PDF button is fixed in 15px type, so on a smaller screen it takes more of the slide's foot: what stands at
+     the foot rises by what the button needs past the 92 units the slides keep clear. Nothing moves on a laptop or a wide
+     screen; on an iPad it ran into the last lines, 3 Dec 2026. */
+  .slide>.in{--lift:max(0px,calc(76px - 92*var(--u)))}
   .in.fp{background:radial-gradient(130% 100% at 28% 62%,#0E5A46 0%,#094C3A 46%,#052A21 100%)}
   .fp-h{margin:0;font-weight:400}
-  .fp-x{position:absolute;left:calc(96*var(--u));bottom:calc(118*var(--u));z-index:2}
+  .fp-x{position:absolute;left:calc(96*var(--u));bottom:calc(118*var(--u) + var(--lift));z-index:2}
   .fp-w{display:block;font-family:var(--display);font-weight:800;text-transform:uppercase;font-size:calc(230*var(--u));
         line-height:.84;letter-spacing:-.025em;color:var(--paper)}
   .fp-line{display:block;margin-top:calc(36*var(--u));font-family:var(--display);font-weight:700;font-style:italic;
@@ -127,12 +131,16 @@
             --paper-2:rgba(246,238,230,.76)}
   .fp-site svg [fill="#C79A15"]{fill:#EBC6BA}
   .fp-site svg [stroke="#C79A15"]{stroke:#EBC6BA}
-  /* The machine on a panel down the right edge, the words to its left. */
-  .fp-panel{position:absolute;top:0;right:0;bottom:0;width:44%;margin:0;background:#EFEBDB;overflow:hidden}
+  /* The machine on a panel down the right edge, the words to its left. The panel is never wider than its picture at full
+     height: in a window wider than 16:9 it grew wider and cropped the stir fryer's head off on Jesse's screen, 3 Dec 2026. */
+  .in.fp{--pw:min(44%,calc(100cqh*1208/1500))}
+  .fp-panel{position:absolute;top:0;right:0;bottom:0;width:var(--pw);margin:0;background:#EFEBDB;overflow:hidden}
   .fp-panel img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
   .fp-panel figcaption,.fm-band figcaption{position:absolute;left:calc(22*var(--u));bottom:calc(20*var(--u));font-family:var(--mono);
                      font-size:calc(16*var(--u));letter-spacing:.08em;text-transform:uppercase;color:#4a4636}
-  .fp-left{right:calc(44% + 64*var(--u))}
+  .fp-left{right:calc(var(--pw) + 64*var(--u))}
+  /* A panel's tag sits in its far corner: in the near one it fell under the Download PDF button on a 4:3 screen. */
+  .fp-panel figcaption{left:auto;right:calc(22*var(--u))}
   /* The figures: one huge on the left, two stacked on the right, feet on one line. */
   .fp-big .fp-w{font-size:calc(370*var(--u));line-height:.8}
   .fp-big .fp-w+.fp-w{font-size:calc(150*var(--u));line-height:.84;margin-top:calc(26*var(--u))}
@@ -141,11 +149,15 @@
   .fp-side .fp-w{font-size:calc(190*var(--u))}
   .fp-side .fp-line{margin-top:calc(18*var(--u));text-wrap:balance}
   /* With a side column the big figure's column stops 72 short of it, so its line wraps instead of running into the side.
-     A figure too wide for that column, 50/50, takes fp-fit. */
-  .fp-big:has(+ .fp-side){right:calc(852*var(--u))}
+     Measured from the left, as the side is: a window wider than 16:9 makes the frame wider than 1920 units, so a column
+     measured from the right edge grew into the side on Jesse's screen, 3 Dec 2026. A figure too wide for the column,
+     50/50, takes fp-fit. */
+  .fp-big:has(+ .fp-side){max-width:calc((1140 - 96 - 72)*var(--u))}
   .fp-big.fp-fit .fp-w:first-child{font-size:calc(300*var(--u))}
   /* The line-up as a band across the top, the count under it. */
-  .fm-band{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));top:calc(96*var(--u));aspect-ratio:2400/742;margin:0;
+  /* A row of pictures whose height follows its width keeps the width it has at 16:9, from the left margin: stretched across
+     a wider window it grew taller and ran over the words, 3 Dec 2026. Here and on the parts, the menu and the patterns. */
+  .fm-band{position:absolute;left:calc(96*var(--u));width:calc(1728*var(--u));top:calc(96*var(--u));aspect-ratio:2400/742;margin:0;
            border-radius:calc(14*var(--u));background:#062E24;overflow:hidden}
   .fm-band img{display:block;width:100%;height:100%;object-fit:cover}
   .fm-band figcaption{color:var(--paper-2)}
@@ -154,36 +166,40 @@
   .in.fm-photo{background:#062E24}
   .fm-photo::after{background:linear-gradient(to top,rgba(6,46,36,.95) 0%,rgba(6,46,36,.66) 34%,rgba(6,46,36,0) 68%)}
   .fm-photo .txt{width:calc(1500*var(--u))}
+  .full .txt{bottom:calc(110*var(--u) + var(--lift))}
 
   /* Ghee & Steel wears its own stone and bronze. */
   .in.gs{--ink:#3A2E22;--ink-2:rgba(58,46,34,.68);background:linear-gradient(#DAD3C7 0%,#DED7CB 66%,#ECE6DA 76%,#EDE7DB 100%);color:var(--ink)}
   .gs .foot{color:var(--ink-2)}
-  .gs-ph{position:absolute;left:0;top:0;bottom:0;width:45.3%;margin:0;overflow:hidden}
+  /* The mark's photo, as the machine's panel: never wider than itself at full height, the name and the line 72 to its right. */
+  .in.gs{--gw:min(45.3%,calc(100cqh*1208/1500))}
+  .gs-ph{position:absolute;left:0;top:0;bottom:0;width:var(--gw);margin:0;overflow:hidden}
   .gs-ph img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
-  .in.gs .gs-word{position:absolute;left:calc(942*var(--u));right:calc(96*var(--u));bottom:calc(196*var(--u));margin:0;font-family:"Archivo",sans-serif;
+  .in.gs .gs-word{position:absolute;left:calc(var(--gw) + 72*var(--u));right:calc(96*var(--u));bottom:calc(196*var(--u) + var(--lift));margin:0;font-family:"Archivo",sans-serif;
            font-stretch:125%;font-weight:700;font-size:calc(152*var(--u));line-height:.84;letter-spacing:-.015em;text-transform:uppercase;color:var(--ink)}
   .gs-icon{position:absolute;right:calc(96*var(--u));top:calc(96*var(--u));width:calc(150*var(--u));height:calc(150*var(--u))}
-  .gs-by{position:absolute;left:calc(942*var(--u));right:calc(96*var(--u));bottom:calc(112*var(--u));margin:0;display:flex;
+  .gs-by{position:absolute;left:calc(var(--gw) + 72*var(--u));right:calc(96*var(--u));bottom:calc(112*var(--u) + var(--lift));margin:0;display:flex;
          justify-content:space-between;gap:calc(40*var(--u));font-family:var(--mono);font-size:calc(19*var(--u));letter-spacing:.08em;
          text-transform:uppercase;color:var(--ink-2)}
   .in.gs .gs-tw{position:absolute;left:calc(96*var(--u));top:calc(96*var(--u));margin:0;font-family:"Archivo",sans-serif;font-stretch:125%;font-weight:700;
          font-size:calc(108*var(--u));line-height:.88;letter-spacing:-.015em;text-transform:uppercase;color:var(--ink)}
   .gs-tw small{display:block;margin-top:calc(26*var(--u));font-family:var(--mono);font-weight:400;font-stretch:100%;font-size:calc(20*var(--u));
                letter-spacing:.08em;color:var(--ink-2)}
-  .gs-grid{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(120*var(--u));margin:0;padding:0;list-style:none;
+  .gs-grid{position:absolute;left:calc(96*var(--u));width:calc(1728*var(--u));bottom:calc(120*var(--u) + var(--lift));margin:0;padding:0;list-style:none;
            display:grid;grid-template-columns:repeat(4,1fr);gap:calc(28*var(--u))}
   .gs-grid img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:calc(6*var(--u))}
   .gs-grid span{display:block;margin-top:calc(16*var(--u));font-family:var(--mono);font-size:calc(19*var(--u));letter-spacing:.08em;
                 text-transform:uppercase;color:var(--ink-2)}
   .gs-cut{position:absolute;right:0;top:0;bottom:0;width:66%;margin:0;overflow:hidden}
   .gs-cut img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-  .gs-cut figcaption{position:absolute;left:calc(22*var(--u));bottom:calc(20*var(--u));font-family:var(--mono);font-size:calc(16*var(--u));
+  .gs-cut figcaption{position:absolute;right:calc(22*var(--u));bottom:calc(20*var(--u));font-family:var(--mono);font-size:calc(16*var(--u));
                      letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2)}
   .gs .gs-cutw{right:calc(66% + 32*var(--u))}
-  .gs .gs-cutw .fp-w{font-size:calc(150*var(--u));color:var(--ink)}
+  /* 128, so AROUND fits its column with room to spare: at 150 it ran 64 units into the render, 3 Dec 2026. */
+  .gs .gs-cutw .fp-w{font-size:calc(128*var(--u));color:var(--ink)}
   .gs .gs-cutw .fp-line{color:#8A6A1F}
   /* What we do: eight services in two rows of four, each on a gold rule. */
-  .fp-svc{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(110*var(--u));margin:0;padding:0;list-style:none;
+  .fp-svc{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(110*var(--u) + var(--lift));margin:0;padding:0;list-style:none;
           display:grid;grid-template-columns:repeat(4,1fr);column-gap:calc(40*var(--u));row-gap:calc(44*var(--u))}
   .fp-svc li{border-top:calc(3*var(--u)) solid var(--gold,#C79A15);padding-top:calc(20*var(--u))}
   .fp-svc b{display:block;font-family:var(--mono);font-weight:400;font-size:calc(20*var(--u));letter-spacing:.08em;color:var(--paper-2)}
@@ -191,7 +207,7 @@
              line-height:.9;letter-spacing:-.02em;color:var(--paper)}
   .fp-svc p{margin:calc(14*var(--u)) 0 0;font-size:calc(25*var(--u));line-height:1.3;color:var(--paper-2)}
   /* The road map: months across, each phase a gold bar placed by its first and last month (roadmap.py). */
-  .fp-time{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(120*var(--u))}
+  .fp-time{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(120*var(--u) + var(--lift))}
   .fp-months,.fp-time li{display:flex;align-items:center;gap:calc(24*var(--u))}
   .fp-months>span,.fp-time li>span{flex:0 0 calc(210*var(--u))}
   .fp-track{position:relative;flex:1;height:calc(50*var(--u))}
@@ -218,7 +234,7 @@
   .nf-moon .nf-mt{position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh*16/9));height:auto;aspect-ratio:16/9;
                   transform:translate(-50%,-50%);display:block}
   .nf-moon .nf-x{position:absolute;left:calc(96*var(--u));top:calc(72*var(--u));z-index:2;margin:0;color:#274B3A}
-  .nf-moon .nf-play{position:absolute;left:50%;bottom:calc(120*var(--u));transform:translateX(-50%);z-index:2;
+  .nf-moon .nf-play{position:absolute;left:50%;bottom:calc(120*var(--u) + var(--lift));transform:translateX(-50%);z-index:2;
                     padding:calc(18*var(--u)) calc(30*var(--u));border:0;border-radius:999px;background:#274B3A;color:#F3F1E4;cursor:pointer;
                     font:500 calc(22*var(--u))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .nf-moon .nf-play[hidden]{display:none}
@@ -228,13 +244,22 @@
     .nf-moon .in::after{content:"";position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh*16/9));aspect-ratio:16/9;
                         transform:translate(-50%,-50%);background:url("{{root}}img/deck/nfch/intro/moon-time-end.jpg") 50% 50%/100% 100% no-repeat}
     .nf-moon .nf-play{display:none}
+    .slide>.in{--lift:0px}   /* paper has no button to clear */
+    /* and no animation: the site prints as it ends, the room built around the kitchen, where it printed the kitchen today */
+    .fp-site .wp-cam,.fp-site .wp-mv{transform:none}.fp-site .wp-old{opacity:0}.fp-site .wp-new{opacity:1}
   }
   /* Presented full screen (Jesse, 18 Nov 2026: "I want to hide the nav"): no bar and no menu on any slide, every slide the
      whole window. The deck still moves by keys, scroll and swipe. */
   :root{--bar:0px!important}
   #bar,#menu,.menu-scrim{display:none!important}
   /* The stationery: the paper on its own stone, the headline in the picture's empty corner, nothing shading it. */
-  .in.gs-paper{background:#E6E0D6}
+  /* A window wider than the photo shows it whole at full height, against the right edge where the headline sits, its left
+     edge faded into the stone it was shot on: cropped to fill, it cut the names off the letterhead and the sleeve, 3 Dec 2026. */
+  .in.gs-paper{background:#E4DBD0}
+  @container (min-aspect-ratio:2400/1344){
+    .gs-paper .plate>img{left:auto;width:calc(100cqh*2400/1344);-webkit-mask-image:linear-gradient(to right,transparent,#000 12%);
+                         mask-image:linear-gradient(to right,transparent,#000 12%)}
+  }
   .gs-paper::after{display:none}
   .gs-paper .txt{left:auto;right:calc(96*var(--u));top:calc(96*var(--u));bottom:auto;width:calc(560*var(--u));text-align:right}
   .gs-paper .fp-w{color:#3A2E22;font-size:calc(88*var(--u))}
@@ -258,7 +283,7 @@
   /* The parts: a grid of the machines on their own studio, the count in gold, the rest named in the last cell. */
   .fp-pt{position:absolute;left:calc(96*var(--u));top:calc(96*var(--u));margin:0}
   .fp-pt .fp-w{font-size:calc(124*var(--u))}
-  .fp-kit{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(92*var(--u));margin:0;padding:0;list-style:none;
+  .fp-kit{position:absolute;left:calc(96*var(--u));width:calc(1728*var(--u));bottom:calc(92*var(--u) + var(--lift));margin:0;padding:0;list-style:none;
           display:grid;grid-template-columns:repeat(6,1fr);column-gap:calc(28*var(--u));row-gap:calc(30*var(--u))}
   .fp-kit figure{margin:0;aspect-ratio:1;border-radius:calc(6*var(--u));background:#EFEBDB;overflow:hidden}
   .fp-kit img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
@@ -272,7 +297,7 @@
   /* The road map: six steps across, each on a gold rule. */
   .fp-rt{position:absolute;left:calc(96*var(--u));top:calc(96*var(--u));margin:0}
   .fp-rt .fp-w{font-size:calc(150*var(--u))}
-  .fp-steps{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(118*var(--u));margin:0;padding:0;list-style:none;
+  .fp-steps{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(118*var(--u) + var(--lift));margin:0;padding:0;list-style:none;
             display:grid;grid-template-columns:repeat(6,1fr);gap:calc(28*var(--u))}
   .fp-steps li{border-top:calc(3*var(--u)) solid var(--gold,#C79A15);padding-top:calc(22*var(--u))}
   .fp-steps b{display:block;font-family:var(--mono);font-weight:400;font-size:calc(20*var(--u));letter-spacing:.08em;color:var(--paper-2)}
@@ -289,7 +314,7 @@
   /* The menu by run line, generated: the line-up across the top, the count, then each line's dishes on a rule. */
   .fp-menu{top:calc(664*var(--u));bottom:auto}
   .fp-menu .fp-w{font-size:calc(150*var(--u))}
-  .fp-lines{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(96*var(--u));margin:0;padding:0;list-style:none;
+  .fp-lines{position:absolute;left:calc(96*var(--u));width:calc(1728*var(--u));bottom:calc(96*var(--u) + var(--lift));margin:0;padding:0;list-style:none;
             display:grid;grid-template-columns:repeat(7,1fr);gap:calc(24*var(--u))}
   .fp-lines li{border-top:calc(3*var(--u)) solid rgba(243,241,228,.3);padding-top:calc(14*var(--u))}
   .fp-lines li.on{border-top-color:var(--gold)}
@@ -298,13 +323,17 @@
   .fp-lines span{display:block;margin-top:calc(10*var(--u));font-family:var(--mono);font-size:calc(17*var(--u));letter-spacing:.07em;
                  text-transform:uppercase;color:var(--paper-2)}
   /* The quote: two ways in, on the deck's pill. */
-  .fp-go{position:absolute;right:calc(96*var(--u));bottom:calc(118*var(--u));margin:0;display:flex;gap:calc(20*var(--u))}
+  .fp-go{position:absolute;right:calc(96*var(--u));bottom:calc(118*var(--u) + var(--lift));margin:0;display:flex;gap:calc(20*var(--u))}
   .fp-go a{padding:calc(20*var(--u)) calc(34*var(--u));border-radius:999px;background:var(--gold);color:#062E24;text-decoration:none;
            font:500 calc(22*var(--u))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .fp-go a+a{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 calc(2*var(--u)) var(--gold)}
 
+  /* The Download PDF button sits fixed in the middle of the foot, in 15px type: the fine print stops short of it. It ran
+     under the button on a laptop, 3 Dec 2026. */
+  @media screen and (min-width:761px) and (min-height:441px){.foot{right:calc(50% + 124px)}}
   @media (prefers-reduced-motion:reduce){.wp-cam,.wp-mv{transform:none;transition:none}.wp-old{opacity:0}.wp-new{opacity:1;transition:none}}
   @media screen and (max-width:760px),screen and (max-height:440px){
+    .slide>.in{--lift:0px}
     .fp-x,.fp-pt,.fp-rt{position:static}
     .fp-w{font-size:64px}
     .fp-open .fp-w{font-size:72px}
@@ -329,7 +358,7 @@
     .gs-icon{position:static;width:64px;height:64px;margin:0 0 14px}
     .in.gs .gs-tw{font-size:34px}
     .gs-tw small{font-size:10px;margin-top:12px}
-    .gs-grid{grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+    .gs-grid{width:auto;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
     .gs-grid span{font-size:10px;margin-top:6px}
     .gs-photo .fp-w{font-size:44px}
     .gs-paper .txt{width:auto;text-align:left}
@@ -350,7 +379,7 @@
     .fp-svc h3{font-size:24px;margin-top:4px}
     .fp-svc p{font-size:12px;margin-top:4px}
     .fp-site .wp-box{position:relative;right:auto;top:auto;bottom:auto;width:100%;aspect-ratio:17700/16800;margin:0 0 18px}
-    .fp-kit{position:static;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+    .fp-kit{position:static;width:auto;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
     .fp-kit p{font-size:10px;margin-top:6px}
     .fp-kit .plus p{font-size:14px}
     .fp-steps{position:static;grid-template-columns:1fr;gap:18px;margin-top:22px}
@@ -361,7 +390,7 @@
     .fp-22 .fp-w,.fp-menu .fp-w{font-size:56px}
     .fp-dishes{position:static;columns:1;margin-top:20px}
     .fp-dishes li{font-size:14px;padding:6px 0}
-    .fp-lines{position:static;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+    .fp-lines{position:static;width:auto;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
     .fp-lines li{border-top-width:2px;padding-top:8px}
     .fp-lines b{font-size:34px}
     .fp-lines span{font-size:10px;margin-top:4px}
