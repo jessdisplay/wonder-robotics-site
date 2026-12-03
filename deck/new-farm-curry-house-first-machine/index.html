@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<title>Wonder Robotics for New Farm Curry House: R&D first</title>
-<meta name="description" content="New Farm Curry House: one stir fryer developed and tested on our robot line, then the full kitchen in a new premises.">
+<title>Wonder Robotics for New Farm Curry House: the proposal</title>
+<meta name="description" content="New Farm Curry House: the first stir fryer, the partnership and the full fit-out.">
 <script>
   /* Every deck opens at its first slide (Jesse, 20 Oct 2026): the browser never
      acts on a #slide left in the address, and never puts back an old place. */
@@ -579,6 +579,10 @@
   .fp-side div+div{margin-top:calc(56*var(--u))}
   .fp-side .fp-w{font-size:calc(190*var(--u))}
   .fp-side .fp-line{margin-top:calc(18*var(--u))}
+  /* With a side column the big figure's column stops 72 short of it, so its line wraps instead of running into the side.
+     A figure too wide for that column, 50/50, takes fp-fit. */
+  .fp-big:has(+ .fp-side){right:calc(852*var(--u))}
+  .fp-big.fp-fit .fp-w:first-child{font-size:calc(300*var(--u))}
   /* The line-up as a band across the top, the count under it. */
   .fm-band{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));top:calc(96*var(--u));aspect-ratio:2400/742;margin:0;
            border-radius:calc(14*var(--u));background:#062E24;overflow:hidden}
@@ -657,6 +661,13 @@
                     padding:calc(18*var(--u)) calc(30*var(--u));border:0;border-radius:999px;background:#274B3A;color:#F3F1E4;cursor:pointer;
                     font:500 calc(22*var(--u))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
   .nf-moon .nf-play[hidden]{display:none}
+  /* Paper has no film and the poster is the empty first frame, so the PDF prints the last frame in the film's place. */
+  @media print{
+    .nf-moon .nf-mt{visibility:hidden}
+    .nf-moon .in::after{content:"";position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh*16/9));aspect-ratio:16/9;
+                        transform:translate(-50%,-50%);background:url("../../img/deck/nfch/intro/moon-time-end.jpg") 50% 50%/100% 100% no-repeat}
+    .nf-moon .nf-play{display:none}
+  }
   /* Presented full screen (Jesse, 18 Nov 2026: "I want to hide the nav"): no bar and no menu on any slide, every slide the
      whole window. The deck still moves by keys, scroll and swipe. */
   :root{--bar:0px!important}
@@ -708,6 +719,29 @@
                line-height:.9;letter-spacing:-.02em;color:var(--paper)}
   .fp-steps p{margin:calc(16*var(--u)) 0 0;font-size:calc(24*var(--u));line-height:1.3;color:var(--paper-2)}
 
+  /* The stir fryer's dishes, generated from the kitchen design: the count on the left, the names in two columns on the right. */
+  .fp-22 .fp-w{font-size:calc(190*var(--u))}
+  .fp-dishes{position:absolute;left:calc(980*var(--u));right:calc(96*var(--u));top:calc(96*var(--u));margin:0;padding:0;list-style:none;
+             columns:2;column-gap:calc(48*var(--u))}
+  .fp-dishes li{break-inside:avoid;padding:calc(12*var(--u)) 0;border-top:1px solid rgba(58,46,34,.22);font-size:calc(28*var(--u));
+                line-height:1.2;color:var(--paper)}
+  /* The menu by run line, generated: the line-up across the top, the count, then each line's dishes on a rule. */
+  .fp-menu{top:calc(664*var(--u));bottom:auto}
+  .fp-menu .fp-w{font-size:calc(150*var(--u))}
+  .fp-lines{position:absolute;left:calc(96*var(--u));right:calc(96*var(--u));bottom:calc(96*var(--u));margin:0;padding:0;list-style:none;
+            display:grid;grid-template-columns:repeat(7,1fr);gap:calc(24*var(--u))}
+  .fp-lines li{border-top:calc(3*var(--u)) solid rgba(243,241,228,.3);padding-top:calc(14*var(--u))}
+  .fp-lines li.on{border-top-color:var(--gold)}
+  .fp-lines b{display:block;font-family:var(--display);font-weight:800;font-size:calc(72*var(--u));line-height:.9;color:var(--paper)}
+  .fp-lines .on b{color:var(--gold)}
+  .fp-lines span{display:block;margin-top:calc(10*var(--u));font-family:var(--mono);font-size:calc(17*var(--u));letter-spacing:.07em;
+                 text-transform:uppercase;color:var(--paper-2)}
+  /* The quote: two ways in, on the deck's pill. */
+  .fp-go{position:absolute;right:calc(96*var(--u));bottom:calc(118*var(--u));margin:0;display:flex;gap:calc(20*var(--u))}
+  .fp-go a{padding:calc(20*var(--u)) calc(34*var(--u));border-radius:999px;background:var(--gold);color:#062E24;text-decoration:none;
+           font:500 calc(22*var(--u))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
+  .fp-go a+a{background:transparent;color:var(--paper);box-shadow:inset 0 0 0 calc(2*var(--u)) var(--gold)}
+
   @media (prefers-reduced-motion:reduce){.wp-cam,.wp-mv{transform:none;transition:none}.wp-old{opacity:0}.wp-new{opacity:1;transition:none}}
   @media screen and (max-width:760px),screen and (max-height:440px){
     .fp-x,.fp-pt,.fp-rt{position:static}
@@ -715,6 +749,7 @@
     .fp-open .fp-w{font-size:72px}
     .fp-big .fp-w{font-size:112px}
     .fp-big .fp-w+.fp-w{font-size:46px;margin-top:10px}
+    .fp-big.fp-fit .fp-w:first-child{font-size:92px}
     .fp-side{margin-top:34px}
     .fp-side div+div{margin-top:26px}
     .fp-side .fp-w{font-size:64px}
@@ -725,6 +760,8 @@
     .fm-band{position:relative;left:auto;right:auto;top:auto;width:100%;margin:0 0 22px}
     .fm-photo .txt{width:auto}
     .gs-ph{position:relative;width:100%;height:auto;aspect-ratio:4/5;margin:0 0 22px}
+    /* The close sizes the film from its frame, and a phone frame takes its height from content it does not have. */
+    .nf-moon .in{aspect-ratio:4/5;height:auto}
     .in.gs .gs-word,.gs-by,.in.gs .gs-tw,.gs-grid{position:static}
     .in.gs .gs-word{font-size:46px;margin:0}
     .gs-by{flex-direction:column;gap:6px;margin-top:16px;font-size:10px}
@@ -760,6 +797,15 @@
     .fp-steps b{font-size:10px}
     .fp-steps h3{font-size:30px;margin-top:6px}
     .fp-steps p{font-size:14px;margin-top:6px}
+    .fp-22 .fp-w,.fp-menu .fp-w{font-size:56px}
+    .fp-dishes{position:static;columns:1;margin-top:20px}
+    .fp-dishes li{font-size:14px;padding:6px 0}
+    .fp-lines{position:static;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:22px}
+    .fp-lines li{border-top-width:2px;padding-top:8px}
+    .fp-lines b{font-size:34px}
+    .fp-lines span{font-size:10px;margin-top:4px}
+    .fp-go{position:static;flex-wrap:wrap;gap:10px;margin-top:22px}
+    .fp-go a{padding:12px 18px;font-size:11px}
     .in.own{padding-bottom:104px}   /* the notice's footer runs to three lines on a phone: room for it under the text */
   }
 </style>
@@ -783,44 +829,79 @@
   </div></div>
 </section>
 
-<section class="stage" id="s2" aria-label="Slide 2. The stir fryer">
+<section class="stage" id="s2" aria-label="Slide 2. The ask">
+  <div class="slide"><div class="in nf fp pk">
+    <h2 class="fp-h fp-x fp-big r"><span class="fp-w">$60k</span><span class="fp-w">To start</span><span class="fp-line">The first stir fryer. It comes off your build.</span></h2>
+    <div class="fp-x fp-side r">
+      <div><span class="fp-w">43.5%</span><span class="fp-line">Back on the R&amp;D</span></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="stage" id="s3" aria-label="Slide 3. The stir fryer">
   <div class="slide"><div class="in nf fp">
     <figure class="fp-panel r"><img src="../../img/deck/nfch/machines/finishing-station-light.jpg" width="1208" height="1500" alt="The stir fryer in New Farm Curry House green, its steel bowl tilted over the cabinet and a curry on its screen"><figcaption>Concept render</figcaption></figure>
     <h2 class="fp-h fp-x fp-left r"><span class="fp-w">One<br>stir<br>fryer</span><span class="fp-line">Cooking Chef Mahesh&rsquo;s curries</span></h2>
   </div></div>
 </section>
 
-<section class="stage" id="s3" aria-label="Slide 3. Built in the Valley">
+<section class="stage" id="s4" aria-label="Slide 4. Built in the Valley">
   <div class="slide"><div class="in full fm-photo">
     <div class="plate" style="--op:50% 40%"><img src="../../img/valley-baths.jpg" width="1800" height="1168" alt="Our robot line in Fortitude Valley: three lift arms over the noodle baths, in brushed steel"></div>
     <div class="txt">
-      <h2 class="fp-h r"><span class="fp-w">Proven<br>here</span><span class="fp-line">On our line in the Valley. Then we train your team.</span></h2>
+      <h2 class="fp-h r"><span class="fp-w">Proven<br>here</span><span class="fp-line">Three months on our line in the Valley. Then we train your team.</span></h2>
     </div>
   </div></div>
 </section>
 
-<section class="stage" id="s4" aria-label="Slide 4. The mapping">
-  <div class="slide"><div class="in nf fp">
-    <figure class="fm-band r"><img src="../../img/deck/nfch/machines/kit-together.jpg" width="2400" height="742" alt="Every machine of the kitchen design in a row, in New Farm Curry House green and gold: the line fridge, two arms, two stir fryers, the hot hold, the server, the filling machine and the gravy kettle"><figcaption>Concept render</figcaption></figure>
-    <h2 class="fp-h fp-x fp-count r"><span class="fp-w">55 dishes</span><span class="fp-line">Every one mapped, station by station</span></h2>
+<section class="stage" id="s5" data-nk="dishes" aria-label="Slide 5. The stir fryer&#x27;s dishes">
+  <div class="slide"><div class="in nf fp pk">
+    <h2 class="fp-h fp-x fp-22 r"><span class="fp-w">22<br>dishes</span><span class="fp-line">On the first stir fryer</span></h2>
+    <ul class="fp-dishes r"><li>Butter Chicken</li><li>Paneer Butter Masala</li><li>Chicken Tikka Masala</li><li>Murg Balti</li><li>Chicken Curry</li><li>Lamb Rogan Josh</li><li>Aloo Baingan Bagarey</li><li>Chicken Korma</li><li>Lamb Korma</li><li>Chicken Cashew</li><li>Lamb Cashew</li><li>Chicken Vindaloo</li><li>Beef Vindaloo</li><li>Beef Goan</li><li>Prawn Goan</li><li>Palak Paneer</li><li>Aloo Gobhi</li><li>Chicken Nilgiri</li><li>Chicken Momo, chilli sauce</li><li>Vegetable Momo, chilli sauce</li><li>Butter Chicken Burrito</li><li>Paneer Butter Masala Burrito</li></ul>
   </div></div>
 </section>
 
-<section class="stage" id="s5" aria-label="Slide 5. Start with one">
+<section class="stage" id="s6" aria-label="Slide 6. Half each">
+  <div class="slide"><div class="in nf fp">
+    <h2 class="fp-h fp-x fp-big fp-fit r"><span class="fp-w">50/50</span><span class="fp-w">Partners</span><span class="fp-line">The stir fryer is owned half each</span></h2>
+    <div class="fp-x fp-side r">
+      <div><span class="fp-w">$250k</span><span class="fp-line">Our R&amp;D, in kind</span></div>
+      <div><span class="fp-w">5%</span><span class="fp-line">Of gross sales, after the first 12 months</span></div>
+    </div>
+  </div></div>
+</section>
+
+<section class="stage" id="s7" aria-label="Slide 7. Our services">
+  <div class="slide"><div class="in nf fp co">
+    <h2 class="fp-h fp-rt r"><span class="fp-w">What we do</span></h2>
+    <ol class="fp-svc r">
+      <li><b>Our R&amp;D</b><h3>Restaurant design</h3><p>We find the room and design it around the robot kitchen</p></li>
+      <li><b>Our R&amp;D</b><h3>Brand</h3><p>Ghee &amp; Steel: the name, the identity, the patterns and the website</p></li>
+      <li><b>Our R&amp;D</b><h3>Recipes</h3><p>Chef Mahesh&rsquo;s curries written into the machine, dish by dish</p></li>
+      <li><b>Our R&amp;D</b><h3>Custom fabrication</h3><p>The arm cell and the bowl and tub drop, built to our drawings</p></li>
+      <li><b>Our R&amp;D</b><h3>Software</h3><p>The kitchen screens and the order feed from every platform</p></li>
+      <li><b>Your fit-out</b><h3>Supply</h3><p>Every machine of the robot line, sourced, built and fitted by us</p></li>
+      <li><b>Your fit-out</b><h3>Train</h3><p>Your team on our line before the doors open</p></li>
+      <li><b>Your fit-out</b><h3>Service</h3><p>We keep it running after you open</p></li>
+    </ol>
+  </div></div>
+</section>
+
+<section class="stage" id="s8" aria-label="Slide 8. Start with one">
   <div class="slide"><div class="in nf fp">
     <figure class="fp-panel r"><img src="../../img/deck/nfch/machines/finishing-station-light.jpg" width="1208" height="1500" alt="The stir fryer in New Farm Curry House green"><figcaption>Concept render</figcaption></figure>
     <h2 class="fp-h fp-x fp-left r"><span class="fp-w">Start<br>with<br>one</span><span class="fp-line">Proven on our line, then in yours</span></h2>
   </div></div>
 </section>
 
-<section class="stage" id="s6" aria-label="Slide 6. The site">
+<section class="stage" id="s9" aria-label="Slide 9. The site">
   <div class="slide"><div class="in nf fp fp-site">
     <div class="wp-box r"><svg class="wp" xmlns="http://www.w3.org/2000/svg" viewBox="-1300 -900 17700 16800" role="img" aria-label="Their kitchen today, then the same kitchen opened into a room built around it: the robot line across the back behind glass, the dining room in front, the riders' hatch on the side lane"><defs><marker id="nfa" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C79A15"/></marker><marker id="nfb" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#C79A15"/></marker></defs><g class="wp-cam" style="--tx:-297px;--ty:3429px;--s:1.974"><g class="wp-old"><rect x="-150" y="-150" width="7450" height="150" fill="#F3F1E4"/><rect x="-150" y="-150" width="150" height="4425" fill="#F3F1E4"/><rect x="-150" y="4125" width="8250" height="150" fill="#F3F1E4"/><rect x="2125" y="0" width="100" height="880" fill="#F3F1E4"/><rect x="2125" y="1590" width="100" height="725" fill="#F3F1E4"/><rect x="0" y="2215" width="2225" height="100" fill="#F3F1E4"/><rect x="7172" y="0" width="128" height="1360" fill="#F3F1E4"/><rect x="7853" y="2398" width="100" height="1877" fill="#F3F1E4"/><text x="600" y="1150" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="start">COLD ROOM</text><text x="300" y="2700" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="start">DRY STORE</text><text x="9000" y="1600" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="start">BAR</text><text x="3925" y="4900" font-family="Geist Mono, Menlo, monospace" font-size="170" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.85" text-anchor="middle">YOUR KITCHEN TODAY</text></g><g class="wp-new"><rect x="-200" y="-200" width="14400" height="200" fill="#F3F1E4"/><rect x="-200" y="-200" width="200" height="2600" fill="#F3F1E4"/><rect x="-200" y="3300" width="200" height="10900" fill="#F3F1E4"/><rect x="14000" y="-200" width="200" height="2097" fill="#F3F1E4"/><rect x="14000" y="2990" width="200" height="11210" fill="#F3F1E4"/><rect x="-200" y="14000" width="500" height="200" fill="#F3F1E4"/><rect x="9400" y="14000" width="100" height="200" fill="#F3F1E4"/><rect x="11300" y="14000" width="100" height="200" fill="#F3F1E4"/><rect x="13700" y="14000" width="500" height="200" fill="#F3F1E4"/><path d="M300 14070H9400" stroke="#F3F1E4" stroke-width="22"/><path d="M300 14130H9400" stroke="#F3F1E4" stroke-width="22"/><path d="M11400 14070H13700" stroke="#F3F1E4" stroke-width="22"/><path d="M11400 14130H13700" stroke="#F3F1E4" stroke-width="22"/><rect x="2400" y="0" width="100" height="1050" fill="#F3F1E4"/><rect x="2400" y="1750" width="100" height="1350" fill="#F3F1E4"/><rect x="0" y="2100" width="2400" height="100" fill="#F3F1E4"/><rect x="0" y="3900" width="2500" height="100" fill="#F3F1E4"/><rect x="2400" y="3800" width="100" height="200" fill="#F3F1E4"/><path d="M2500 3920H5000" stroke="#F3F1E4" stroke-width="22"/><path d="M2500 3980H5000" stroke="#F3F1E4" stroke-width="22"/><path d="M6093 3920H7650" stroke="#F3F1E4" stroke-width="22"/><path d="M6093 3980H7650" stroke="#F3F1E4" stroke-width="22"/><rect x="7650" y="3900" width="650" height="100" fill="#F3F1E4"/><rect x="9200" y="3900" width="4800" height="100" fill="#F3F1E4"/><rect x="11000" y="3900" width="100" height="2700" fill="#F3F1E4"/><rect x="11000" y="6500" width="1700" height="100" fill="#F3F1E4"/><rect x="7800" y="100" width="1147" height="770" fill="none" stroke="#F3F1E4" stroke-opacity="0.5" stroke-width="14" stroke-dasharray="90 60"/><rect x="10750" y="100" width="1400" height="600" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/><rect x="12300" y="100" width="400" height="350" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/><rect x="2500" y="3300" width="400" height="350" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/><rect x="800" y="5000" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="1000" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1000" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3000" y="5000" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="3200" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3200" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7000" y="5000" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="7200" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7200" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9200" y="5000" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="9400" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9400" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="4670" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="5870" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="800" y="7300" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="1000" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1000" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3000" y="7300" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="3200" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3200" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7000" y="7300" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="7200" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7200" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9200" y="7300" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="9400" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9400" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="6970" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="8170" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="800" y="9600" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="1000" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1000" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3000" y="9600" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="3200" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3200" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7000" y="9600" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="7200" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7200" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9200" y="9600" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="9400" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9400" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="9270" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="9950" y="10470" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="800" y="11900" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="1000" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1000" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="1550" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3000" y="11900" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="3200" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3200" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="3750" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7000" y="11900" width="1300" height="800" rx="60" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><rect x="7200" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7200" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="11570" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="7750" y="12770" width="350" height="260" rx="50" fill="none" stroke="#F3F1E4" stroke-opacity="0.35" stroke-width="16"/><rect x="12600" y="7600" width="700" height="4400" fill="none" stroke="#F3F1E4" stroke-opacity="0.55" stroke-width="20"/><path d="M6160 1650L4809 950" stroke="#C79A15" stroke-opacity=".8" stroke-width="18" marker-end="url(#nfb)"/><path d="M4809 950L5198 1980" stroke="#C79A15" stroke-opacity=".8" stroke-width="18" marker-end="url(#nfb)"/><path d="M6227 950L5560 1980" stroke="#C79A15" stroke-opacity=".8" stroke-width="18" marker-end="url(#nfb)"/><path d="M5250 2550 L5250 3550" fill="none" stroke="#C79A15" stroke-width="45" stroke-linejoin="round" marker-end="url(#nfa)"/><path d="M5575 5100 L5575 6300 L4500 7100" fill="none" stroke="#C79A15" stroke-width="45" stroke-linejoin="round" marker-end="url(#nfa)"/><path d="M5900 2650 L6600 3300 L12950 3300 L13100 2700" fill="none" stroke="#C79A15" stroke-width="45" stroke-linejoin="round" stroke-dasharray="160 110" marker-end="url(#nfa)"/><path d="M14100 2450 L14900 2450" fill="none" stroke="#C79A15" stroke-width="45" stroke-linejoin="round" stroke-dasharray="160 110" marker-end="url(#nfa)"/><text x="1200" y="1050" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">COLD ROOM</text><text x="1200" y="3700" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">DRY STORE</text><text x="11300" y="1450" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">WASH-UP</text><text x="9300" y="2350" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">PREP</text><text x="12500" y="5350" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">WC</text><text x="12950" y="7300" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">BAR</text><text x="5575" y="8550" font-family="Geist Mono, Menlo, monospace" font-size="140" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">DINING</text><text x="4480" y="1210" font-family="Geist Mono, Menlo, monospace" font-size="90" letter-spacing="14" fill="#C79A15" fill-opacity="1" text-anchor="start">ARMS ONLY</text><text x="15050" y="2150" font-family="Geist Mono, Menlo, monospace" font-size="120" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="start">RIDERS</text><text x="-350" y="2950" font-family="Geist Mono, Menlo, monospace" font-size="110" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="end">GOODS</text><text x="10350" y="14850" font-family="Geist Mono, Menlo, monospace" font-size="130" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.7" text-anchor="middle">ENTRY</text><text x="7000.0" y="15450" font-family="Geist Mono, Menlo, monospace" font-size="150" letter-spacing="60" fill="#F3F1E4" fill-opacity="0.45" text-anchor="middle">STREET</text><text x="7000.0" y="-520" font-family="Geist Mono, Menlo, monospace" font-size="130" letter-spacing="20" fill="#F3F1E4" fill-opacity="0.55" text-anchor="middle">14 000</text><path d="M0 -400V-300H14000V-400" fill="none" stroke="#F3F1E4" stroke-opacity=".4" stroke-width="14"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="3460" y="0" width="4030" height="1267" fill="none" stroke="#F3F1E4" stroke-opacity="0.5" stroke-width="14" stroke-dasharray="90 60"/><rect x="4420" y="1000" width="3012" height="630" fill="#C79A15" fill-opacity="0.12"/><path d="M6710 1630L7432 1630" stroke="#F3F1E4" stroke-width="40"/><path d="M7432 1630L7432 1360" stroke="#F3F1E4" stroke-width="40"/><circle cx="5198" cy="1480" r="1327" fill="none" stroke="#C79A15" stroke-opacity=".55" stroke-width="16" stroke-dasharray="70 55"/><circle cx="6160" cy="1480" r="1327" fill="none" stroke="#C79A15" stroke-opacity=".55" stroke-width="16" stroke-dasharray="70 55"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="2700" y="115" width="785" height="796" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="3495" y="100" width="920" height="800" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="4425" y="100" width="768" height="900" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="5203" y="100" width="768" height="900" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="5981" y="100" width="493" height="800" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="6511" y="140" width="800" height="1000" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><circle cx="5198.0" cy="1480.0" r="190" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><circle cx="6160.0" cy="1480.0" r="190" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="3171" y="1630" width="3539" height="848" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="3171" y="1640" width="1267" height="691" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="4438" y="1730" width="1477" height="647" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="4464" y="1903" width="1425" height="302" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-260px;--dy:0px"><rect x="5915" y="1630" width="795" height="800" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-5690px;--dy:3295px"><rect x="7850" y="100" width="1047" height="720" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-6340px;--dy:3177px"><rect x="9900" y="100" width="712" height="775" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-4726px;--dy:3282px"><rect x="9050" y="100" width="660" height="743" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-7791px;--dy:1310px;--r:90deg"><rect x="13157" y="1700" width="743" height="1487" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-6058px;--dy:2664px"><rect x="13261" y="100" width="639" height="1351" fill="#F3F1E4" fill-opacity="0.06" stroke="#F3F1E4" stroke-width="22"/></g><g class="wp-mv" style="--dx:-150px;--dy:650px"><rect x="300" y="2500" width="1680" height="860" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-6255px;--dy:1290px"><rect x="8100" y="1150" width="490" height="820" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:2660px;--dy:-904px;--r:90deg"><rect x="5000" y="3646" width="1093" height="508" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:-5138px;--dy:1428px;--r:90deg"><rect x="13900" y="1897" width="508" height="1093" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g><g class="wp-mv" style="--dx:3300px;--dy:-1800px"><rect x="5300" y="4500" width="551" height="484" fill="#C79A15" stroke="#062E24" stroke-width="20"/></g></g></svg></div>
     <h2 class="fp-h fp-x r"><span class="fp-w">196 m²</span><span class="fp-line">Your kitchen, opened into a room built around it. Sixty covers.</span></h2>
   </div></div>
 </section>
 
-<section class="stage" id="s7" aria-label="Slide 7. The new kitchen">
+<section class="stage" id="s10" aria-label="Slide 10. The new kitchen">
   <div class="slide"><div class="in full fm-photo">
     <div class="plate" style="--op:50% 40%"><img src="../../img/deck/nfch/kitchen-aisle.jpg" width="2400" height="1340" alt="The full kitchen in New Farm Curry House green: two stir fryers, two robot arms and the pass"></div>
     <div class="txt">
@@ -830,7 +911,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s8" aria-label="Slide 8. The parts">
+<section class="stage" id="s11" aria-label="Slide 11. The parts">
   <div class="slide"><div class="in nf fp">
     <h2 class="fp-h fp-pt r"><span class="fp-w">We supply<br>the parts</span></h2>
     <ul class="fp-kit r">
@@ -845,19 +926,27 @@
       <li><figure><img src="../../img/deck/nfch/machines/mixer-light.jpg" width="1208" height="1500" alt="Spiral mixer"></figure><p><b>1</b>Spiral mixer</p></li>
       <li><figure><img src="../../img/deck/nfch/machines/gravy-kettle-light.jpg" width="1208" height="1500" alt="Gravy kettle"></figure><p><b>1</b>Gravy kettle</p></li>
       <li><figure class="cut"><img src="../../img/deck/nfch/cadebot.webp" width="511" height="1100" alt="Server robot"></figure><p><b>1</b>Server robot</p></li>
-      <li class="plus"><p>Three kitchen screens, the guarding, the pass, the packaging and the three-phase power</p></li>
+      <li class="plus"><p>Three kitchen screens, the guarding and the pass</p></li>
     </ul>
   </div></div>
 </section>
 
-<section class="stage" id="s9" aria-label="Slide 9. The restaurant">
+<section class="stage" id="s12" data-nk="lines" aria-label="Slide 12. The menu">
+  <div class="slide"><div class="in nf fp">
+    <figure class="fm-band r"><img src="../../img/deck/nfch/machines/kit-together.jpg" width="2400" height="742" alt="Every machine of the kitchen design in a row, in New Farm Curry House green and gold: the line fridge, two arms, two stir fryers, the hot hold, the server, the filling machine and the gravy kettle"><figcaption>Concept render</figcaption></figure>
+    <h2 class="fp-h fp-x fp-menu r"><span class="fp-w">55 dishes</span></h2>
+    <ol class="fp-lines r"><li class="on"><b>22</b><span>The curry line</span></li><li><b>7</b><span>The fry line</span></li><li><b>8</b><span>The bread line</span></li><li><b>5</b><span>The burners</span></li><li><b>3</b><span>The steam and hold</span></li><li><b>5</b><span>Cold sides and desserts</span></li><li><b>5</b><span>The bar</span></li></ol>
+  </div></div>
+</section>
+
+<section class="stage" id="s13" aria-label="Slide 13. The restaurant">
   <div class="slide"><div class="in gs">
     <figure class="gs-cut r"><img src="../../img/deck/nfch/gs/restaurant.jpg" width="2400" height="1344" alt="The restaurant cut away from above: pink banquettes round the walls, green chairs at cocoa tables, the robot kitchen across the back and the drop on the front by the door"><figcaption>Concept render</figcaption></figure>
     <h2 class="fp-h fp-x gs-cutw r"><span class="fp-w">Built<br>around<br>the line</span><span class="fp-line">Kitchen across the back, sixty covers in front, riders round the side</span></h2>
   </div></div>
 </section>
 
-<section class="stage" id="s10" aria-label="Slide 10. Ghee &amp; Steel">
+<section class="stage" id="s14" aria-label="Slide 14. Ghee &amp; Steel">
   <div class="slide"><div class="in gs">
     <figure class="gs-ph r"><img src="../../img/deck/nfch/gs/drop-object.jpg" width="1208" height="1500" alt="The Ghee and Steel mark as an object: a drop built from square blocks, brushed steel above, engraved brass below, three of patinated copper"></figure>
 <svg class="gs-icon r" viewBox="0 0 100 100" role="img" aria-label="The Ghee and Steel icon: the drop in steel, brass and enamel on an emerald tile"><rect width="100" height="100" rx="22" fill="#0E4A3A"/><rect x="47.25" y="22.45" width="5.50" height="5.50" rx="1" fill="#E2A33A"/><rect x="41.05" y="28.65" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="47.25" y="28.65" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="53.45" y="28.65" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="41.05" y="34.85" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="47.25" y="34.85" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="53.45" y="34.85" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="34.85" y="41.05" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="41.05" y="41.05" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="47.25" y="41.05" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="53.45" y="41.05" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="59.65" y="41.05" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="28.65" y="47.25" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="34.85" y="47.25" width="5.50" height="5.50" rx="1" fill="#1F6F8B"/><rect x="41.05" y="47.25" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="47.25" y="47.25" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="53.45" y="47.25" width="5.50" height="5.50" rx="1" fill="#A23B2A"/><rect x="59.65" y="47.25" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="65.85" y="47.25" width="5.50" height="5.50" rx="1" fill="#C9CCC9"/><rect x="28.65" y="53.45" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="34.85" y="53.45" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="41.05" y="53.45" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="47.25" y="53.45" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="53.45" y="53.45" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="59.65" y="53.45" width="5.50" height="5.50" rx="1" fill="#E2A33A"/><rect x="65.85" y="53.45" width="5.50" height="5.50" rx="1" fill="#A23B2A"/><rect x="28.65" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="34.85" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="41.05" y="59.65" width="5.50" height="5.50" rx="1" fill="#1F6F8B"/><rect x="47.25" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="53.45" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="59.65" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="65.85" y="59.65" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="34.85" y="65.85" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="41.05" y="65.85" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="47.25" y="65.85" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="53.45" y="65.85" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="59.65" y="65.85" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="41.05" y="72.05" width="5.50" height="5.50" rx="1" fill="#C9A45E"/><rect x="47.25" y="72.05" width="5.50" height="5.50" rx="1" fill="#A23B2A"/><rect x="53.45" y="72.05" width="5.50" height="5.50" rx="1" fill="#C9A45E"/></svg>
@@ -866,7 +955,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s11" aria-label="Slide 11. The paper">
+<section class="stage" id="s15" aria-label="Slide 15. The paper">
   <div class="slide"><div class="in full gs-paper">
     <div class="plate" style="--op:50% 40%"><img src="../../img/deck/nfch/gs/stationery.jpg" width="2400" height="1344" alt="The Ghee and Steel stationery on stone: a white letterhead, a pink compliments card, a cocoa card and a white card, a greige envelope, a deep green box and a pink cutlery sleeve, each carrying the drop or the name, beside a steel tumbler and a brass bowl of ghee"></div>
     <div class="txt">
@@ -876,7 +965,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s12" aria-label="Slide 12. The patterns">
+<section class="stage" id="s16" aria-label="Slide 16. The patterns">
   <div class="slide"><div class="in gs">
     <h2 class="gs-tw r">Old craft,<br>new steel<small>Hand engraving cut into plain brushed steel, a little enamel in pink and green</small></h2>
     <ul class="gs-grid r">
@@ -889,7 +978,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s13" aria-label="Slide 13. The front">
+<section class="stage" id="s17" aria-label="Slide 17. The front">
   <div class="slide"><div class="in full gs-photo">
     <div class="plate" style="--op:50% 50%"><img src="../../img/deck/nfch/gs/front-dusk.jpg" width="2400" height="1344" alt="Ghee and Steel at dusk: a warm stone front with the name in cocoa, the drop in steel and brass beside the door, brushed steel fins at the piers, and through the glass pink banquettes, green chairs and the robot kitchen at the back"></div>
     <div class="txt">
@@ -899,7 +988,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s14" aria-label="Slide 14. The dining room">
+<section class="stage" id="s18" aria-label="Slide 18. The dining room">
   <div class="slide"><div class="in full gs-photo">
     <div class="plate" style="--op:50% 45%"><img src="../../img/deck/nfch/gs/dining.jpg" width="2400" height="1344" alt="The dining room: green chairs at cocoa tables either side of a clear centre lane, a pink banquette down the right, a deep green ceiling and steel pendants, the serving robot coming down the lane with dishes from the pass, and through the glass the robot arms at the line of woks"></div>
     <div class="txt">
@@ -909,59 +998,41 @@
   </div></div>
 </section>
 
-<section class="stage" id="s15" aria-label="Slide 15. Our services">
-  <div class="slide"><div class="in nf fp co">
-    <h2 class="fp-h fp-rt r"><span class="fp-w">What we do</span></h2>
-    <ol class="fp-svc r">
-      <li><b>01</b><h3>Brand</h3><p>Ghee &amp; Steel: the name, the identity, the patterns and the website</p></li>
-      <li><b>02</b><h3>Site</h3><p>We find the room and design it around the robot kitchen</p></li>
-      <li><b>03</b><h3>R&amp;D</h3><p>The first stir fryer, built and proven on our line in the Valley</p></li>
-      <li><b>04</b><h3>Programs</h3><p>Chef Mahesh&rsquo;s curries written into the machine, dish by dish</p></li>
-      <li><b>05</b><h3>Supply</h3><p>Every machine and part, sourced, built and fitted by us</p></li>
-      <li><b>06</b><h3>Software</h3><p>The kitchen screens and the order feed from every platform</p></li>
-      <li><b>07</b><h3>Train</h3><p>Your team on our line before the doors open</p></li>
-      <li><b>08</b><h3>Service</h3><p>We keep it running after you open</p></li>
-    </ol>
-  </div></div>
-</section>
-
-<section class="stage" id="s16" aria-label="Slide 16. The road map">
+<section class="stage" id="s19" aria-label="Slide 19. The road map">
   <div class="slide"><div class="in nf fp co">
     <h2 class="fp-h fp-rt r"><span class="fp-w">Six months,<br>together</span></h2>
     <div class="fp-time r" style="--n:6">
       <div class="fp-months"><span></span><div class="fp-track"><b>M1</b><b>M2</b><b>M3</b><b>M4</b><b>M5</b><b>M6</b></div></div>
-      <ol><li><span>Brand</span><div class="fp-track"><i style="--a:1;--b:2">The name, the identity, the website</i></div><em>M1 to M2: The name, the identity, the website</em></li><li><span>Site</span><div class="fp-track"><i style="--a:1;--b:3">Find the room, design it around the kitchen</i></div><em>M1 to M3: Find the room, design it around the kitchen</em></li><li><span>R&amp;D</span><div class="fp-track"><i style="--a:1;--b:4">The stir fryer proven on our line, your curries programmed</i></div><em>M1 to M4: The stir fryer proven on our line, your curries programmed</em></li><li><span>New Farm</span><div class="fp-track"><i style="--a:4;--b:6">The proven stir fryer cooks in your kitchen now</i></div><em>M4 to M6: The proven stir fryer cooks in your kitchen now</em></li><li><span>Build</span><div class="fp-track"><i style="--a:3;--b:6">The fit-out and the full kitchen, every part from us</i></div><em>M3 to M6: The fit-out and the full kitchen, every part from us</em></li><li><span>Train</span><div class="fp-track"><i style="--a:5;--b:6">Your team on our line</i></div><em>M5 to M6: Your team on our line</em></li><li class="open"><span>Open</span><div class="fp-track"><i style="--a:6;--b:6">Ghee &amp; Steel</i></div></li></ol>
+      <ol><li><span>Brand</span><div class="fp-track"><i style="--a:1;--b:2">The name, the identity, the website</i></div><em>M1 to M2: The name, the identity, the website</em></li><li><span>Site</span><div class="fp-track"><i style="--a:1;--b:3">Find the room, design it around the kitchen</i></div><em>M1 to M3: Find the room, design it around the kitchen</em></li><li><span>R&amp;D</span><div class="fp-track"><i style="--a:1;--b:3">The stir fryer proven on our line, your curries programmed</i></div><em>M1 to M3: The stir fryer proven on our line, your curries programmed</em></li><li><span>New Farm</span><div class="fp-track"><i style="--a:4;--b:6">The proven stir fryer cooks in your kitchen now</i></div><em>M4 to M6: The proven stir fryer cooks in your kitchen now</em></li><li><span>Build</span><div class="fp-track"><i style="--a:3;--b:6">The fit-out, the robot line from us</i></div><em>M3 to M6: The fit-out, the robot line from us</em></li><li><span>Train</span><div class="fp-track"><i style="--a:5;--b:6">Your team on our line</i></div><em>M5 to M6: Your team on our line</em></li><li class="open"><span>Open</span><div class="fp-track"><i style="--a:6;--b:6">Ghee &amp; Steel</i></div></li></ol>
     </div>
     <div class="foot"><p>Indicative, to agree together</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s17" aria-label="Slide 17. The tax credit">
+<section class="stage" id="s20" aria-label="Slide 20. The tax credit">
   <div class="slide"><div class="in nf fp">
     <h2 class="fp-h fp-x fp-big r"><span class="fp-w">43.5%</span><span class="fp-w">Back on<br>the R&amp;D</span><span class="fp-line">The R&amp;D Tax Incentive, paid as a refund</span></h2>
     <div class="foot"><p>For companies under $20 million turnover, registered for the R&amp;D Tax Incentive. Your accountant confirms it.</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s18" aria-label="Slide 18. The ask">
-  <div class="slide"><div class="in nf fp pk">
-    <h2 class="fp-h fp-x fp-big r"><span class="fp-w">$60k</span><span class="fp-w">To start</span><span class="fp-line">It comes off your build</span></h2>
-    <div class="fp-x fp-side r">
-      <div><span class="fp-w">43.5%</span><span class="fp-line">Back on the R&amp;D</span></div>
-    </div>
+<section class="stage" id="s21" aria-label="Slide 21. The quote">
+  <div class="slide"><div class="in nf fp">
+    <h2 class="fp-h fp-x r"><span class="fp-w">The<br>quote</span><span class="fp-line">Every line priced in WR-2612-NF</span></h2>
+    <p class="fp-go r"><a href="/robotics/new-farm-curry-house/quote/">Open the quote</a><a href="/robotics/new-farm-curry-house/quote/Wonder-Robotics-quote-WR-2612-NF.pdf" download>Download PDF</a></p>
   </div></div>
 </section>
 
-<section class="stage" id="s19" aria-label="Slide 19. Ownership">
+<section class="stage" id="s22" aria-label="Slide 22. Ownership">
   <div class="slide"><div class="in say-it own nf fp">
     <p class="lab r">Ownership</p>
     <h2 class="big r">This concept is ours until it is yours.</h2>
-    <p class="own-text r">The concepts in this deck, the Ghee &amp; Steel name, its identity and patterns, the restaurant plan, the stir fryer, its build and testing on our line, the menu mapping, the kitchen designs, the renders and this deck itself, belong to Wonder Byte Technology Pty Ltd (ACN 649 247 156), trading as Wonder Robotics, and are shared in confidence for evaluation only. Without a signed agreement and the first payment made, none of it may be used, copied, adapted, shared or built, and nor may anything substantially similar to it in look, layout or design, by you or by anyone acting for you. The stir fryer and our line stay ours. The New Farm Curry House name, marks, menu and recipes are yours.</p>
+    <p class="own-text r">The concepts in this deck, the Ghee &amp; Steel name, its identity and patterns, the restaurant plan, the stir fryer, its build and testing on our line, the menu mapping, the kitchen designs, the renders and this deck itself, belong to Wonder Byte Technology Pty Ltd (ACN 649 247 156), trading as Wonder Robotics, and are shared in confidence for evaluation only. Without a signed agreement and the first payment made, none of it may be used, copied, adapted, shared or built, and nor may anything substantially similar to it in look, layout or design, by you or by anyone acting for you. Once the agreement is signed and the first payment made, the stir fryer is owned half by New Farm Curry House and half by Wonder Robotics. Our line stays ours. The New Farm Curry House name, marks, menu and recipes are yours.</p>
     <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s20" aria-label="Slide 20. Wonder">
+<section class="stage" id="s23" aria-label="Slide 23. Wonder">
   <div class="slide nf-moon"><div class="in">
     <video class="nf-mt" src="../../img/deck/nfch/intro/moon-time.mp4" poster="../../img/deck/nfch/intro/moon-time-start.jpg" playsinline preload="auto" width="1920" height="1080" aria-label="The word wonder drops in letter by letter, then W-1, the Wonder robot, bounds in on moon gravity and becomes its o"></video>
     <p class="lab nf-x">Wonder Robotics &times; New Farm Curry House</p>
@@ -1078,7 +1149,7 @@
 
 <nav class="nav" aria-label="Slide controls">
   <button type="button" id="prev" aria-label="Previous slide">&#8592;</button>
-  <output id="count" aria-live="polite">01 / 20</output>
+  <output id="count" aria-live="polite">01 / 23</output>
   <button type="button" id="next" aria-label="Next slide">&#8594;</button>
   <button type="button" id="full" aria-label="Full screen">&#x26F6;</button>
 </nav>

@@ -1455,9 +1455,9 @@ deck("new-farm-curry-house-kitchen", noodle_box_source("new-farm-curry-house-kit
 # then a new kitchen", "its the stir fryer x2 we will just demo one"): the mapping, one stir fryer developed and tested on
 # our line in the Valley, the R&D, then the full kitchen in a new premises. Beside the other two, behind the same passcode.
 deck("new-farm-curry-house-first-machine", noodle_box_source("new-farm-curry-house-first-machine-slides.html",
-                                                             "Wonder Robotics for New Farm Curry House: R&D first",
-                                                             "New Farm Curry House: one stir fryer developed and tested on our "
-                                                             "robot line, then the full kitchen in a new premises.",
+                                                             "Wonder Robotics for New Farm Curry House: the proposal",
+                                                             "New Farm Curry House: the first stir fryer, the partnership and "
+                                                             "the full fit-out.",
                                                              numbers=False, brackets=False, job=[NFCH_GREETER, NFCH_DECK, NFCH_KITCHEN, NFCH_TOOL, NFCH_DOSSIER, NFCH_PLAN, NFCH_RECIPES, NFCH_RUNNER, NFCH_SCREEN],
                                                              share=("new-farm-curry-house-slides.html",)))
 # The tandoor, a deck of its own (Jesse, 18 Nov 2026: "do a deck for the tandor aswell as they may go for the tandor with

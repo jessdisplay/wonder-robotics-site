@@ -22,7 +22,11 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 SITE = "https://www.wonderbytech.com/"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+# Chrome for Testing, never the Chrome in /Applications: a headless copy of that one left running takes its Dock icon
+# (rule-never-headless-from-real-chrome). Installed by `npx playwright install chromium`.
+CHROME = next((str(p) for p in sorted(Path.home().glob("Library/Caches/ms-playwright/chromium-*/chrome-mac-arm64/"
+                                                       "Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing"),
+                                       reverse=True)), None)
 # name on disk -> (folder to publish as, the PDF's file name)
 DECKS = {
     "unisc": ("unisc", "Wonder-Robotics-for-UniSC.pdf"),
@@ -49,7 +53,8 @@ DECKS = {
     # inside the job's own address, so the greeter page's server lock covers it too (Jesse, 6 Nov 2026)
     "new-farm-curry-house": ("new-farm-curry-house/deck", "Wonder-Robotics-for-New-Farm-Curry-House.pdf"),
     "new-farm-curry-house-kitchen": ("new-farm-curry-house/kitchen", "Wonder-Robotics-New-Farm-Curry-House-kitchen.pdf"),
-    "new-farm-curry-house-first-machine": ("new-farm-curry-house/first-machine", "Wonder-Robotics-New-Farm-Curry-House-first-machine.pdf"),
+    # now the proposal, at the address Geeta already has (Jesse, 3 Dec 2026)
+    "new-farm-curry-house-first-machine": ("new-farm-curry-house/first-machine", "Wonder-Robotics-for-New-Farm-Curry-House-the-proposal.pdf"),
     "new-farm-curry-house-tandoor": ("new-farm-curry-house/tandoor", "Wonder-Robotics-New-Farm-Curry-House-tandoor.pdf"),
     # inside Comuna's job address, behind the job's own band login like every Comuna page (Jesse, 12 Nov 2026)
     "comuna": ("comuna/deck", "Wonder-Robotics-for-Comuna.pdf"),
@@ -92,8 +97,9 @@ def dressing(name):
 # Decks sent as a page only, with no PDF to download (Jesse, 29 Oct 2026, of the Concept Eight deck: "I don't want to
 # send it as a PDF as it could be copied").
 NO_PDF = {"concept-eight",
-          # a PDF would carry a locked page out from behind its lock
-          "new-farm-curry-house", "new-farm-curry-house-kitchen", "new-farm-curry-house-first-machine",
+          # a PDF would carry a locked page out from behind its lock. Not the proposal: Jesse, 3 Dec 2026, of it and the
+          # quote, "host these live and as pdfs"; its PDF sits behind the same server lock as the page.
+          "new-farm-curry-house", "new-farm-curry-house-kitchen",
           "new-farm-curry-house-tandoor", "comuna"}
 # A deck inside a job that already has its own login wears that login, not the deck gate: src/<name>-login.html, the
 # job pages' gate lines byte for byte, put in after the charset line like the deck gate.
@@ -126,9 +132,11 @@ CONTACT_FOR.update({n: CONTACT_FOR["concept-eight"]
                               "noodle-box-proposal", "noodle-box-proposal-maroon")})
 DOWNLOAD = ('<a class="dl-pdf" href="{pdf}" download style="position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:60;'
             "font:500 15px/1 'Geist Mono',ui-monospace,Menlo,monospace;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;"
-            'text-decoration:none;color:#F3F1E4;background:#4A2FD9;border-radius:10px;padding:16px 26px;'
+            'text-decoration:none;color:{fg};background:{bg};border-radius:10px;padding:16px 26px;'
             'box-shadow:0 6px 24px rgba(20,10,36,.45)">&darr;&nbsp; Download PDF</a>\n'
             "<style>@media print{{.dl-pdf{{display:none !important}}}}</style>\n")
+# The button in a client's own colours on a client's deck (rule-client-colours-only), our purple everywhere else.
+DOWNLOAD_COLOURS = {"new-farm-curry-house-first-machine": ("#062E24", "#EBC6BA")}
 
 
 def pdf(page, out):
@@ -163,6 +171,8 @@ def main():
     if unknown:
         sys.exit(f"no such deck: {sorted(unknown)}")
     decks = {name: DECKS[name] for name in names}
+    if not CHROME and set(decks) - NO_PDF:
+        sys.exit("Chrome for Testing is not installed, and the PDFs need it: npx playwright install chromium")
     if out.exists():
         shutil.rmtree(out)
     used = set()
@@ -192,13 +202,14 @@ def main():
             if not (HERE / f).exists():
                 sys.exit(f"{name}: no such file, {f}")
         used |= files
+        fg, bg = DOWNLOAD_COLOURS.get(name, ("#F3F1E4", "#4A2FD9"))
         if name in NO_PDF:
             pass
         elif html.count("</body>") == 1:
-            html = html.replace("</body>", DOWNLOAD.format(pdf=pdf_name) + "</body>")
+            html = html.replace("</body>", DOWNLOAD.format(pdf=pdf_name, fg=fg, bg=bg) + "</body>")
         else:   # the site's own pages close the head, not the body
             cut = html.rindex("</head>")
-            html = html[:cut] + DOWNLOAD.format(pdf=pdf_name) + html[cut:]
+            html = html[:cut] + DOWNLOAD.format(pdf=pdf_name, fg=fg, bg=bg) + html[cut:]
         (out / folder).mkdir(parents=True)
         (out / folder / "index.html").write_text(html)
     for f in sorted(used):
