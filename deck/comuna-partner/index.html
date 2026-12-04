@@ -555,10 +555,13 @@
     --iw:max(100cqw, 100cqh * var(--ar));width:var(--iw);height:calc(var(--iw) / var(--ar));
     left:clamp(100cqw - var(--iw), 50cqw - var(--cx) * var(--iw), 0px);
     top:clamp(100cqh - var(--iw) / var(--ar), 50cqh - var(--cy) * var(--iw) / var(--ar), 0px)}
+  /* cm-flip: the big photo on the right, as slides.py builds a board with flip, for the CASA board */
+  .cm-board.cm-flip .grid{grid-template-columns:minmax(0,1fr) calc(200% / 3 - var(--bd) / 2)}
+  .cm-board.cm-flip .grid>div:first-child{grid-column:2}
   @container (max-aspect-ratio:7/5){
-    .cm-board .grid{--bd:calc(100cqw * 12 / 1080);grid-template-columns:repeat(2,minmax(0,1fr));
+    .cm-board .grid,.cm-board.cm-flip .grid{--bd:calc(100cqw * 12 / 1080);grid-template-columns:repeat(2,minmax(0,1fr));
                     grid-template-rows:calc(200% / 3 - var(--bd) / 2) minmax(0,1fr)}
-    .cm-board .grid>div:first-child{grid-row:auto;grid-column:1 / 3}
+    .cm-board .grid>div:first-child,.cm-board.cm-flip .grid>div:first-child{grid-row:auto;grid-column:1 / 3}
   }
   /* a film page: their player, 16:9, as large as the screen allows, centred on its own ground (it is Makr Shakr's film,
      embedded from their own channel, never re-hosted) */
