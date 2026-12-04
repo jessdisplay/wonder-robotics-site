@@ -875,6 +875,65 @@
     .fs-how .fs-pic .fs-art{width:min(100cqw,64vw)}
     .cp-has-fs .cp-get{position:static;display:inline-block;margin:0 22px}
   }
+  /* the out stage: the sheet's three views at one scale, every word on them page text set from the drawing, its six
+     steps beside. --ow is the width of the views from the path and from above, and the view through the doors is .58249
+     of it, so all three stay at one scale. The labels are sized from --ow too, so each keeps its place on the drawing:
+     any larger and THE BAG WINDOW meets HEAD RAIL, and BEHIND THE DOORS runs off the view.
+     The note runs a line longer than the other sheets' notes, so --fx keeps room for it. */
+  .fs-out{--hh:max(28px,calc(66*var(--s)));--cg:calc(var(--gap)*1.2);--rg:calc(var(--gap)*.5);--fx:calc(var(--t0)*1.4);
+          --ow:min(calc((var(--ha) - var(--fx) - var(--hh) - var(--gap) - var(--rg))/1.02066),
+                   calc((var(--cw) - 2*var(--cg) - 20*var(--t1))/1.58249));
+          --of:calc(var(--ow)*.0165);
+          grid-template-columns:var(--ow) calc(var(--ow)*.58249) minmax(0,1fr);
+          grid-template-rows:auto calc(var(--ow)*.65604) calc(var(--ow)*.36462) minmax(0,1fr) auto;
+          grid-template-areas:"h h h" "path doors steps" "above . steps" ". . steps" "foot foot foot";
+          column-gap:var(--cg);row-gap:var(--rg)}
+  .fs-out .fs-h{margin-bottom:calc(var(--gap) - var(--rg))}
+  .fs-out .fs-ov{margin:0;min-width:0;min-height:0}
+  .fs-out .fs-ov-path{grid-area:path}
+  .fs-out .fs-ov-doors{grid-area:doors}
+  .fs-out .fs-ov-above{grid-area:above}
+  .fs-out .fs-art{position:relative;width:var(--ow);font:400 var(--of)/1.15 var(--mono);color:var(--fs-ink)}
+  .fs-out .fs-ov-doors .fs-art{width:calc(var(--ow)*.58249)}
+  .fs-out .fs-art>img{display:block;width:100%;height:100%}
+  .fs-out .fs-art>span{position:absolute;width:max-content;transform:translate(-50%,-50%);white-space:nowrap;padding:.1em .25em;text-align:center}
+  .fs-out .fs-art>span.ol-l{transform:translate(-.25em,-50%);text-align:left}
+  .fs-out .fs-art>span.ol-v{transform:translate(-50%,-50%) rotate(-90deg)}
+  .fs-out .fs-art>span.ol-a{transform:translate(-50%,-100%)}
+  .fs-out .fs-art>span.ol-r{color:var(--fs-rust)}
+  .fs-out .fs-art>span.ol-i{color:var(--fs-ink)}
+  .fs-out .fs-m{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.75em;height:1.75em;
+                border-radius:50%;background:var(--fs-rust);color:#FBF4ED;font-weight:500;line-height:1;box-shadow:0 0 0 .2em #FBF4ED}
+  .fs-out .fs-osteps{grid-area:steps;min-width:0;min-height:0;align-self:start}
+  .fs-out .fs-osteps ol{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--gap)*.6) var(--gap)}
+  .fs-out .fs-osteps li{display:grid;grid-template-columns:1.8em minmax(0,1fr);gap:.6em;align-items:start}
+  .fs-out .fs-osteps li>b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:var(--fs-rust);
+                          color:#FBF4ED;font:500 .84em/1 var(--mono)}
+  .fs-out .fs-osteps h3{font-weight:400;font-size:1.25em;line-height:1.1;margin-bottom:.3em}
+  .fs-out .fs-time{margin-top:calc(var(--gap)*.7);font:400 var(--t0)/1.3 var(--mono);color:var(--fs-rust)}
+  /* more than two and a half times as wide as tall: the path and the doors full height, the steps over the plan */
+  @container (min-aspect-ratio:21/8){
+    .fs-out{--ow:min(calc((var(--ha) - var(--fx) - var(--hh) - var(--gap))/.65604),calc((var(--cw) - 2*var(--cg))/2.58249));
+            grid-template-columns:var(--ow) calc(var(--ow)*.58249) minmax(var(--ow),1fr);
+            grid-template-rows:auto calc(var(--ow)*.29142 - var(--rg)) calc(var(--ow)*.36462) minmax(0,1fr) auto;
+            grid-template-areas:"h h h" "path doors steps" "path doors above" ". . ." "foot foot foot"}
+    .fs-out .fs-osteps ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  /* taller than it is wide: the sheet's own order, the path and the doors across, the plan under the path, the steps
+     in two columns under them all */
+  @container (max-aspect-ratio:13/10){
+    .fs-out{--ow:calc((var(--cw) - var(--cg))/1.58249);
+            grid-template-columns:var(--ow) calc(var(--ow)*.58249);
+            grid-template-rows:auto calc(var(--ow)*.65604) calc(var(--ow)*.36462) auto minmax(0,1fr) auto;
+            grid-template-areas:"h h" "path doors" "above ." "steps steps" ". ." "foot foot"}
+    .fs-out .fs-osteps{margin-top:calc(var(--gap) - var(--rg))}
+    .fs-out .fs-osteps ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  /* a phone: the sheet runs down the page, each view at a width its words can be read at, scrolled sideways */
+  @media screen and (max-width:760px),screen and (max-height:440px){
+    .fs-out{--ow:700px;--of:11.5px}
+    .fs-out .fs-ov{overflow-x:auto;margin-right:calc(-1*var(--g));padding-right:var(--g)}
+  }
   @media print{
     .cp-has-fs>.plate{display:block}
     .cp-fs{display:none}
@@ -1015,7 +1074,22 @@
   </div></div>
 </section>
 
-<section class="stage" id="s8" aria-label="Slide 8. What goes in">
+<section class="stage" id="s8" aria-label="Slide 8. The out stage">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
+    <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-out-stage.jpg" width="3308" height="2340" alt="The out stage: from the path, through the doors and from above, the order from the end of the line to the driver's door"></div>
+    <div class="cp-fs fs-out">
+      <h2 class="fs-h">To the dark kitchen slot</h2>
+      <figure class="fs-ov fs-ov-path"><div class="fs-art" style="aspect-ratio:2855/1873" data-copy="fact"><img src="../../img/deck/comuna/partner/sheets/out-stage-path-2855.webp" width="2855" height="1873" alt="The out stage from the path: the line on its counter, the check station at its end, then the bag window in the glass over nine doors, three rows of three" loading="lazy" decoding="async"><span class="ol-v" style="left:98.462%;top:27.606%;background:#FBF4ED">1950 to 2800</span><span class="ol-r ol-a" style="left:53.077%;top:calc(39.725% - 1.3em);background:#FBF4ED">OUT<br>TO DESIGN</span><span style="left:66.390%;top:45.885%;background:#F6E3B8">1</span><span style="left:75.456%;top:45.885%;background:#F6E3B8">2</span><span style="left:84.522%;top:45.885%;background:#F6E3B8">3</span><span style="left:66.390%;top:59.352%;background:#F6E3B8">4</span><span style="left:75.456%;top:59.352%;background:#F6E3B8">5</span><span style="left:84.522%;top:59.352%;background:#F6E3B8">6</span><span class="ol-v" style="left:98.462%;top:63.291%;background:#FBF4ED">1800</span><span style="left:66.390%;top:72.818%;background:#F6E3B8">7</span><span style="left:75.456%;top:72.818%;background:#F6E3B8">8</span><span style="left:84.522%;top:72.818%;background:#F6E3B8">9</span><span class="ol-v" style="left:3.267%;top:79.451%;background:#FBF4ED">900 to survey</span><span class="ol-v" style="left:98.462%;top:87.531%;background:#FBF4ED">300</span><span style="left:78.686%;top:96.229%;background:#FBF4ED">1540</span><span class="ol-l ol-i" style="left:1.506%;top:96.519%;background:#FBF4ED">PATH</span><b class="fs-m" style="left:53.077%;top:39.725%">1</b><b class="fs-m" style="left:58.517%;top:59.251%">2</b><b class="fs-m" style="left:60.071%;top:47.132%">3</b><b class="fs-m" style="left:67.736%;top:29.626%">4</b><b class="fs-m" style="left:82.218%;top:41.072%">5</b><b class="fs-m" style="left:78.686%;top:86.992%">6</b></div></figure>
+      <figure class="fs-ov fs-ov-doors"><div class="fs-art" style="aspect-ratio:1663/1873" data-copy="fact"><img src="../../img/deck/comuna/partner/sheets/out-stage-doors-1663.webp" width="1663" height="1873" alt="The out stage cut through the doors: the bag window above, the doors, and the lift on its rails behind them" loading="lazy" decoding="async"><span class="ol-l" style="left:43.501%;top:14.122%;background:#FBF4ED">THE BAG WINDOW</span><span class="ol-l" style="left:71.392%;top:14.122%;background:#FBF4ED">HEAD RAIL</span><span class="ol-l" style="left:71.392%;top:22.471%;background:#FBF4ED">THE LIFT,<br>BEHIND THE DOORS</span><span class="ol-l" style="left:71.392%;top:89.533%;background:#FBF4ED">FLOOR RAIL</span><span style="left:50.777%;top:94.773%;background:#FBF4ED">600</span><span class="ol-l ol-i" style="left:5.301%;top:96.535%;background:#FBF4ED">PATH</span></div></figure>
+      <figure class="fs-ov fs-ov-above"><div class="fs-art" style="aspect-ratio:2855/1041" data-copy="fact"><img src="../../img/deck/comuna/partner/sheets/out-stage-above-2855.webp" width="2855" height="1041" alt="The out stage from above: the line, the check station, the lift behind the doors, the path in front" loading="lazy" decoding="async"><span style="left:29.676%;top:5.397%;background:#FBF4ED">2810</span><span class="ol-r" style="left:53.077%;top:47.000%;background:#FBF4ED">OUT</span><span class="ol-l" style="left:1.506%;top:72.682%;background:#F3E7E3">STREET GLASS</span><span class="ol-l ol-i" style="left:1.506%;top:89.641%;background:#F3E7E3">PATH</span></div></figure>
+      <div class="fs-osteps"><ol><li><b>1</b><div><h3>Out</h3><p>22.5 to 24.9 s on the clock. Lifted out of the cradle in its sleeve, by the lips at its ends. That move is to design.</p></div></li><li><b>2</b><div><h3>Into the order's tray</h3><p>Each sleeve stands in a fibre tray on the check station until its order is complete. Two to a tray, to confirm.</p></div></li><li><b>3</b><div><h3>Checked, lidded, labelled</h3><p>A camera checks every taco against the order and holds a wrong one for staff. The lid goes on and the label prints.</p></div></li><li><b>4</b><div><h3>Up to the bag window</h3><p>The lift takes the tray up into the glass above the lockers. The bagger bags it there, on show to the street.</p></div></li><li><b>5</b><div><h3>Down into its door</h3><p>Behind the doors, into one of nine, heated. Uber Eats and walk-ups use the same doors.</p></div></li><li><b>6</b><div><h3>The code opens it</h3><p>The driver's order code opens the door from the path.</p></div></li></ol><p class="fs-time" data-copy="fact">Steps 2 to 6 to time.</p></div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. The machine is Rev D as drawn for the factory. The check station, the lift, the bag window and the nine doors are CASA's of 11 Nov at their CASA sizes, set beyond the end of the counter. Counter, glass and that place are to survey. Dashed: behind the doors, or not designed yet.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
+    <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-out-stage.pdf" download>The out stage, PDF</a>
+  </div></div>
+</section>
+
+<section class="stage" id="s9" aria-label="Slide 9. What goes in">
   <div class="slide"><div class="in say-it cm dark">
     <p class="lab r">What goes in</p>
     <h2 class="big r">Every portion weighed as it lands.</h2>
@@ -1025,11 +1099,11 @@
       <li><b>Seven toppings</b>Cheese, lettuce, pico de gallo, pickled onion, ricotta, green apple, coriander. Chilled, cut and dropped the same way</li>
       <li><b>Three sauces, last</b>Guacamole, chipotle aioli, spicy salsa. Pushed straight down through a nozzle, on top</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>08</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>09</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s9" aria-label="Slide 9. The ingredient list">
+<section class="stage" id="s10" aria-label="Slide 10. The ingredient list">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-ingredients.jpg" width="2339" height="1653" alt="The ingredient list: the machine from the front with its 13 hoppers numbered, the pulled pork, spicy beef and mushroom tacos as Comuna builds them, and for each hopper its food, how it is held, how it leaves, its portion and how many tacos a load makes"></div>
     <div class="cp-fs fs-ing">
@@ -1044,7 +1118,7 @@
   </div></div>
 </section>
 
-<section class="stage" id="s10" aria-label="Slide 10. The spec sheet, the taco machine">
+<section class="stage" id="s11" aria-label="Slide 11. The spec sheet, the taco machine">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-spec-sheet.jpg" width="2339" height="1653" alt="Spec sheet: the taco machine for Creek Street, front, top, end and 3D views of its 13 hoppers, with its sizes, stations, weighing, food, cleaning and services"></div>
     <div class="cp-fs fs-spec">
@@ -1067,14 +1141,14 @@
   </div></div>
 </section>
 
-<section class="stage" id="s11" aria-label="Slide 11. Built at 365">
+<section class="stage" id="s12" aria-label="Slide 12. Built at 365">
   <div class="slide"><div class="in full poster cm-poster cp-photo" style="--ground:#D8D4CE">
     <div class="plate"><img src="../../img/deck/comuna/partner/365-first-station.jpg" width="2048" height="1152" alt="Concept: our room at 365 St Pauls Terrace, the first taco station on castors as a bare stainless rig with its arm, a chef holding a tray of tortillas and an engineer at the open frame with a laptop"></div>
     <p class="cp-tag">Concept</p>
   </div></div>
 </section>
 
-<section class="stage" id="s12" aria-label="Slide 12. The plan">
+<section class="stage" id="s13" aria-label="Slide 13. The plan">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">The plan</p>
     <h2 class="big r">Built at 365 with your chefs. Then your first shop.</h2>
@@ -1084,11 +1158,11 @@
       <li><b>Then</b>First fit-out, Comuna Taquer&iacute;a, 12 Creek Street</li>
       <li><b>After that</b>The next sites</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>12</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>13</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s13" aria-label="Slide 13. The next sites">
+<section class="stage" id="s14" aria-label="Slide 14. The next sites">
   <div class="slide"><div class="in say-it cm dark">
     <p class="lab r">The next sites</p>
     <h2 class="big r">Then we franchise it out, or you open more sites.</h2>
@@ -1098,47 +1172,47 @@
       <li><b>Each operator</b>Opens a site on the same concept and the same machine</li>
       <li><b>The terms</b>To agree</li>
     </ol>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>13</p></div>
-  </div></div>
-</section>
-
-<section class="stage" id="s14" aria-label="Slide 14. The partnership">
-  <div class="slide"><div class="in say-it cm dark">
-    <p class="lab r">The partnership</p>
-    <h2 class="big r">R&amp;D split 50/50. 5% of gross sales.</h2>
-    <p class="big-2 r">Nothing after installation on the coffee machines.</p>
     <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>14</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s15" aria-label="Slide 15. The R and D Tax Incentive">
+<section class="stage" id="s15" aria-label="Slide 15. The partnership">
+  <div class="slide"><div class="in say-it cm dark">
+    <p class="lab r">The partnership</p>
+    <h2 class="big r">R&amp;D split 50/50. 5% of gross sales.</h2>
+    <p class="big-2 r">Nothing after installation on the coffee machines.</p>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>15</p></div>
+  </div></div>
+</section>
+
+<section class="stage" id="s16" aria-label="Slide 16. The R and D Tax Incentive">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#697B88;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:1;--ty:100%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/11-rd-tax.jpg" width="3888" height="1600" alt="¡GRACIAS, ATO! 43.5% of eligible R&D spend, back, through the R&D Tax Incentive, beside El Charro serenading with his vihuela. At a 25% company tax rate, for companies under $20m aggregated turnover (connected companies count). The claim goes to whoever funds and owns the R&D. Your tax adviser confirms what qualifies."></div>
   </div></div>
 </section>
 
-<section class="stage" id="s16" aria-label="Slide 16. Coffee at Newstead">
+<section class="stage" id="s17" aria-label="Slide 17. Coffee at Newstead">
   <div class="slide"><div class="in full poster cm-poster cm-board" style="--ground:#FBF4ED">
     <div class="plate"><div class="grid"><div style="--ar:1.491;--cx:.5;--cy:.6"><img src="../../img/deck/comuna/art/board/coffee-cart.jpg" width="2560" height="1717" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines"></div><div style="--ar:1.5066;--cx:.4;--cy:.6"><img src="../../img/deck/comuna/art/board/coffee-fork.jpg" width="1600" height="1062" alt="Concept: the fork setting a rust cup on the lit grate"></div><div style="--ar:1.5066;--cx:.5;--cy:.45"><img src="../../img/deck/comuna/art/board/coffee-guest.jpg" width="1600" height="1062" alt="Concept: a guest at 7 am taking her slate cup as the arm draws back"></div></div></div>
   </div></div>
 </section>
 
-<section class="stage" id="s17" aria-label="Slide 17. The coffee cart, the machine">
+<section class="stage" id="s18" aria-label="Slide 18. The coffee cart, the machine">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#DBDFEB;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/03-coffee-machine.jpg" width="3888" height="1600" alt="Concept: the coffee cart clean on blush, every part branded. 2 arms, about 0.6 m reach. About 1 min a latte, the maker's figure. Up to 60 cups an hour, to be timed"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s18" aria-label="Slide 18. All in">
+<section class="stage" id="s19" aria-label="Slide 19. All in">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">Coffee at Newstead, on the open bench</p>
     <h2 class="big r">All in.</h2>
     <div class="cp-opt r"><h3>Tabletop</h3><dl><dt>Speed</dt><dd>Cups an hour to confirm</dd><dt>Price</dt><dd>$67,000 before GST, with 12 months of service and warranty</dd><dt>Size</dt><dd>To confirm</dd></dl></div>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>18</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>19</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s19" aria-label="Slide 19. The spec sheet, coffee">
+<section class="stage" id="s20" aria-label="Slide 20. The spec sheet, coffee">
   <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/spec-01-coffee-bench.jpg" width="2339" height="1653" alt="Spec sheet 01: the coffee bench, front, side and top views with its sizes, output and services"></div>
     <div class="cp-fs fs-spec fs-cart">
@@ -1157,38 +1231,38 @@
   </div></div>
 </section>
 
-<section class="stage" id="s20" aria-label="Slide 20. Where our machines are built">
+<section class="stage" id="s21" aria-label="Slide 21. Where our machines are built">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#CECDCD;--ar:1.7778;--kw:2.0253;--Ar:3.6006;--cx:.4972;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."><img class="cm-up" src="../../img/deck/comuna/art/upright/14-factory.jpg" width="1720" height="2294" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation." loading="lazy" decoding="async"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s21" aria-label="Slide 21. Wonder Robotics">
+<section class="stage" id="s22" aria-label="Slide 22. Wonder Robotics">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#BC7257;--ar:1.7778;--kw:2.025;--Ar:2.43;--cx:.5;--cy:.5;--ty:50%">
     <div class="plate"><img src="../../img/deck/comuna/art/wide/13-team.jpg" width="5832" height="2400" alt="Wonder Robotics: Jesse Costelloe, design and fabrication; Ryan Edwards, commercial; Logan Baker, marketing; Gino Feng, engineering and robotics; Peter White, advisor, franchising; Don Sanka Small, advisor, growth"></div>
   </div></div>
 </section>
 
-<section class="stage" id="s22" aria-label="Slide 22. The price">
+<section class="stage" id="s23" aria-label="Slide 23. The price">
   <div class="slide"><div class="in say-it cm">
     <p class="lab r">The price</p>
     <h2 class="big r">Every line priced in quote WR-2612-CO.</h2>
     <p class="big-2 r"><a class="cp-open" href="https://wonder.fish/robotics/comuna-partnership/quote/">Open the quote <span aria-hidden="true">&nearr;</span></a></p>
-    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>22</p></div>
+    <div class="foot"><p>Wonder Robotics &times; Together Hospitality</p><p>23</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s23" aria-label="Slide 23. Ownership">
+<section class="stage" id="s24" aria-label="Slide 24. Ownership">
   <div class="slide"><div class="in say-it own cm dark">
     <p class="lab r">Ownership</p>
     <h2 class="big r">This concept is ours until it is yours.</h2>
     <p class="own-text r">The concepts in this deck, the coffee bench, the taco machine and its stations, the test kitchen and its plan, their designs, drawings, films and renders, and this deck itself, belong to Wonder Byte Technology Pty Ltd (ACN 649 247 156), trading as Wonder Robotics, and are shared in confidence for evaluation only. Without a signed agreement and the deposit paid, none of it may be used, copied, adapted, shared or built, and nor may anything substantially similar to it in look, layout or design, by you or by anyone acting for you. The Comuna name and marks are yours, and so is the Creek Street concept render.</p>
     <img class="cm-sun" src="../../img/deck/comuna/sun-cream.png" width="580" height="416" alt="">
-    <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p><p>23</p></div>
+    <div class="foot"><p>&copy; 2026 Wonder Byte Technology Pty Ltd, trading as Wonder Robotics</p><p>24</p></div>
   </div></div>
 </section>
 
-<section class="stage" id="s24" aria-label="Slide 24. Wonder Robotics, Fortitude Valley">
+<section class="stage" id="s25" aria-label="Slide 25. Wonder Robotics, Fortitude Valley">
   <div class="slide cm-close"><div class="in">
     <img class="sweep" src="../../img/deck/harvey-norman/plate-clean.jpg" width="2400" height="1340" alt="">
     <div class="sheet">
@@ -1523,7 +1597,7 @@
 
 <nav class="nav" aria-label="Slide controls">
   <button type="button" id="prev" aria-label="Previous slide">&#8592;</button>
-  <output id="count" aria-live="polite">01 / 24</output>
+  <output id="count" aria-live="polite">01 / 25</output>
   <button type="button" id="next" aria-label="Next slide">&#8594;</button>
   <button type="button" id="full" aria-label="Full screen">&#x26F6;</button>
 </nav>

@@ -274,6 +274,65 @@
     .fs-how .fs-pic .fs-art{width:min(100cqw,64vw)}
     .cp-has-fs .cp-get{position:static;display:inline-block;margin:0 22px}
   }
+  /* the out stage: the sheet's three views at one scale, every word on them page text set from the drawing, its six
+     steps beside. --ow is the width of the views from the path and from above, and the view through the doors is .58249
+     of it, so all three stay at one scale. The labels are sized from --ow too, so each keeps its place on the drawing:
+     any larger and THE BAG WINDOW meets HEAD RAIL, and BEHIND THE DOORS runs off the view.
+     The note runs a line longer than the other sheets' notes, so --fx keeps room for it. */
+  .fs-out{--hh:max(28px,calc(66*var(--s)));--cg:calc(var(--gap)*1.2);--rg:calc(var(--gap)*.5);--fx:calc(var(--t0)*1.4);
+          --ow:min(calc((var(--ha) - var(--fx) - var(--hh) - var(--gap) - var(--rg))/1.02066),
+                   calc((var(--cw) - 2*var(--cg) - 20*var(--t1))/1.58249));
+          --of:calc(var(--ow)*.0165);
+          grid-template-columns:var(--ow) calc(var(--ow)*.58249) minmax(0,1fr);
+          grid-template-rows:auto calc(var(--ow)*.65604) calc(var(--ow)*.36462) minmax(0,1fr) auto;
+          grid-template-areas:"h h h" "path doors steps" "above . steps" ". . steps" "foot foot foot";
+          column-gap:var(--cg);row-gap:var(--rg)}
+  .fs-out .fs-h{margin-bottom:calc(var(--gap) - var(--rg))}
+  .fs-out .fs-ov{margin:0;min-width:0;min-height:0}
+  .fs-out .fs-ov-path{grid-area:path}
+  .fs-out .fs-ov-doors{grid-area:doors}
+  .fs-out .fs-ov-above{grid-area:above}
+  .fs-out .fs-art{position:relative;width:var(--ow);font:400 var(--of)/1.15 var(--mono);color:var(--fs-ink)}
+  .fs-out .fs-ov-doors .fs-art{width:calc(var(--ow)*.58249)}
+  .fs-out .fs-art>img{display:block;width:100%;height:100%}
+  .fs-out .fs-art>span{position:absolute;width:max-content;transform:translate(-50%,-50%);white-space:nowrap;padding:.1em .25em;text-align:center}
+  .fs-out .fs-art>span.ol-l{transform:translate(-.25em,-50%);text-align:left}
+  .fs-out .fs-art>span.ol-v{transform:translate(-50%,-50%) rotate(-90deg)}
+  .fs-out .fs-art>span.ol-a{transform:translate(-50%,-100%)}
+  .fs-out .fs-art>span.ol-r{color:var(--fs-rust)}
+  .fs-out .fs-art>span.ol-i{color:var(--fs-ink)}
+  .fs-out .fs-m{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.75em;height:1.75em;
+                border-radius:50%;background:var(--fs-rust);color:#FBF4ED;font-weight:500;line-height:1;box-shadow:0 0 0 .2em #FBF4ED}
+  .fs-out .fs-osteps{grid-area:steps;min-width:0;min-height:0;align-self:start}
+  .fs-out .fs-osteps ol{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:calc(var(--gap)*.6) var(--gap)}
+  .fs-out .fs-osteps li{display:grid;grid-template-columns:1.8em minmax(0,1fr);gap:.6em;align-items:start}
+  .fs-out .fs-osteps li>b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:var(--fs-rust);
+                          color:#FBF4ED;font:500 .84em/1 var(--mono)}
+  .fs-out .fs-osteps h3{font-weight:400;font-size:1.25em;line-height:1.1;margin-bottom:.3em}
+  .fs-out .fs-time{margin-top:calc(var(--gap)*.7);font:400 var(--t0)/1.3 var(--mono);color:var(--fs-rust)}
+  /* more than two and a half times as wide as tall: the path and the doors full height, the steps over the plan */
+  @container (min-aspect-ratio:21/8){
+    .fs-out{--ow:min(calc((var(--ha) - var(--fx) - var(--hh) - var(--gap))/.65604),calc((var(--cw) - 2*var(--cg))/2.58249));
+            grid-template-columns:var(--ow) calc(var(--ow)*.58249) minmax(var(--ow),1fr);
+            grid-template-rows:auto calc(var(--ow)*.29142 - var(--rg)) calc(var(--ow)*.36462) minmax(0,1fr) auto;
+            grid-template-areas:"h h h" "path doors steps" "path doors above" ". . ." "foot foot foot"}
+    .fs-out .fs-osteps ol{grid-template-columns:repeat(3,minmax(0,1fr))}
+  }
+  /* taller than it is wide: the sheet's own order, the path and the doors across, the plan under the path, the steps
+     in two columns under them all */
+  @container (max-aspect-ratio:13/10){
+    .fs-out{--ow:calc((var(--cw) - var(--cg))/1.58249);
+            grid-template-columns:var(--ow) calc(var(--ow)*.58249);
+            grid-template-rows:auto calc(var(--ow)*.65604) calc(var(--ow)*.36462) auto minmax(0,1fr) auto;
+            grid-template-areas:"h h" "path doors" "above ." "steps steps" ". ." "foot foot"}
+    .fs-out .fs-osteps{margin-top:calc(var(--gap) - var(--rg))}
+    .fs-out .fs-osteps ol{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+  /* a phone: the sheet runs down the page, each view at a width its words can be read at, scrolled sideways */
+  @media screen and (max-width:760px),screen and (max-height:440px){
+    .fs-out{--ow:700px;--of:11.5px}
+    .fs-out .fs-ov{overflow-x:auto;margin-right:calc(-1*var(--g));padding-right:var(--g)}
+  }
   @media print{
     .cp-has-fs>.plate{display:block}
     .cp-fs{display:none}
@@ -400,6 +459,21 @@
       <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. The taqueria machine for 12 Creek St.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
     </div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-how-it-works.pdf" download>How it works, PDF</a>
+  </div></div>
+</section>
+
+<section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The out stage">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
+    <div class="plate"><img src="{{root}}img/deck/comuna/partner/taqueria-out-stage.jpg" width="3308" height="2340" alt="The out stage: from the path, through the doors and from above, the order from the end of the line to the driver's door"></div>
+    <div class="cp-fs fs-out">
+      <h2 class="fs-h">To the dark kitchen slot</h2>
+      <figure class="fs-ov fs-ov-path"><div class="fs-art" style="aspect-ratio:2855/1873" data-copy="fact"><img src="{{root}}img/deck/comuna/partner/sheets/out-stage-path-2855.webp" width="2855" height="1873" alt="The out stage from the path: the line on its counter, the check station at its end, then the bag window in the glass over nine doors, three rows of three" loading="lazy" decoding="async"><span class="ol-v" style="left:98.462%;top:27.606%;background:#FBF4ED">1950 to 2800</span><span class="ol-r ol-a" style="left:53.077%;top:calc(39.725% - 1.3em);background:#FBF4ED">OUT<br>TO DESIGN</span><span style="left:66.390%;top:45.885%;background:#F6E3B8">1</span><span style="left:75.456%;top:45.885%;background:#F6E3B8">2</span><span style="left:84.522%;top:45.885%;background:#F6E3B8">3</span><span style="left:66.390%;top:59.352%;background:#F6E3B8">4</span><span style="left:75.456%;top:59.352%;background:#F6E3B8">5</span><span style="left:84.522%;top:59.352%;background:#F6E3B8">6</span><span class="ol-v" style="left:98.462%;top:63.291%;background:#FBF4ED">1800</span><span style="left:66.390%;top:72.818%;background:#F6E3B8">7</span><span style="left:75.456%;top:72.818%;background:#F6E3B8">8</span><span style="left:84.522%;top:72.818%;background:#F6E3B8">9</span><span class="ol-v" style="left:3.267%;top:79.451%;background:#FBF4ED">900 to survey</span><span class="ol-v" style="left:98.462%;top:87.531%;background:#FBF4ED">300</span><span style="left:78.686%;top:96.229%;background:#FBF4ED">1540</span><span class="ol-l ol-i" style="left:1.506%;top:96.519%;background:#FBF4ED">PATH</span><b class="fs-m" style="left:53.077%;top:39.725%">1</b><b class="fs-m" style="left:58.517%;top:59.251%">2</b><b class="fs-m" style="left:60.071%;top:47.132%">3</b><b class="fs-m" style="left:67.736%;top:29.626%">4</b><b class="fs-m" style="left:82.218%;top:41.072%">5</b><b class="fs-m" style="left:78.686%;top:86.992%">6</b></div></figure>
+      <figure class="fs-ov fs-ov-doors"><div class="fs-art" style="aspect-ratio:1663/1873" data-copy="fact"><img src="{{root}}img/deck/comuna/partner/sheets/out-stage-doors-1663.webp" width="1663" height="1873" alt="The out stage cut through the doors: the bag window above, the doors, and the lift on its rails behind them" loading="lazy" decoding="async"><span class="ol-l" style="left:43.501%;top:14.122%;background:#FBF4ED">THE BAG WINDOW</span><span class="ol-l" style="left:71.392%;top:14.122%;background:#FBF4ED">HEAD RAIL</span><span class="ol-l" style="left:71.392%;top:22.471%;background:#FBF4ED">THE LIFT,<br>BEHIND THE DOORS</span><span class="ol-l" style="left:71.392%;top:89.533%;background:#FBF4ED">FLOOR RAIL</span><span style="left:50.777%;top:94.773%;background:#FBF4ED">600</span><span class="ol-l ol-i" style="left:5.301%;top:96.535%;background:#FBF4ED">PATH</span></div></figure>
+      <figure class="fs-ov fs-ov-above"><div class="fs-art" style="aspect-ratio:2855/1041" data-copy="fact"><img src="{{root}}img/deck/comuna/partner/sheets/out-stage-above-2855.webp" width="2855" height="1041" alt="The out stage from above: the line, the check station, the lift behind the doors, the path in front" loading="lazy" decoding="async"><span style="left:29.676%;top:5.397%;background:#FBF4ED">2810</span><span class="ol-r" style="left:53.077%;top:47.000%;background:#FBF4ED">OUT</span><span class="ol-l" style="left:1.506%;top:72.682%;background:#F3E7E3">STREET GLASS</span><span class="ol-l ol-i" style="left:1.506%;top:89.641%;background:#F3E7E3">PATH</span></div></figure>
+      <div class="fs-osteps"><ol><li><b>1</b><div><h3>Out</h3><p>22.5 to 24.9 s on the clock. Lifted out of the cradle in its sleeve, by the lips at its ends. That move is to design.</p></div></li><li><b>2</b><div><h3>Into the order's tray</h3><p>Each sleeve stands in a fibre tray on the check station until its order is complete. Two to a tray, to confirm.</p></div></li><li><b>3</b><div><h3>Checked, lidded, labelled</h3><p>A camera checks every taco against the order and holds a wrong one for staff. The lid goes on and the label prints.</p></div></li><li><b>4</b><div><h3>Up to the bag window</h3><p>The lift takes the tray up into the glass above the lockers. The bagger bags it there, on show to the street.</p></div></li><li><b>5</b><div><h3>Down into its door</h3><p>Behind the doors, into one of nine, heated. Uber Eats and walk-ups use the same doors.</p></div></li><li><b>6</b><div><h3>The code opens it</h3><p>The driver's order code opens the door from the path.</p></div></li></ol><p class="fs-time" data-copy="fact">Steps 2 to 6 to time.</p></div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. The machine is Rev D as drawn for the factory. The check station, the lift, the bag window and the nine doors are CASA's of 11 Nov at their CASA sizes, set beyond the end of the counter. Counter, glass and that place are to survey. Dashed: behind the doors, or not designed yet.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
+    <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-out-stage.pdf" download>The out stage, PDF</a>
   </div></div>
 </section>
 
