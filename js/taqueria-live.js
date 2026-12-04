@@ -275,6 +275,7 @@ class Machine {
   }
 
   pose(t) {
+    this.moved = true;                                         // the lit stage's shadow is stale
     const { tracks } = this.m;
     const { f0, f1, u, fn } = this.at(t);
     const mix = (a, b) => a + (b - a) * u;
@@ -637,6 +638,10 @@ export class Stage {
     r.toneMappingExposure = exposure;
     r.shadowMap.enabled = true;
     r.shadowMap.type = T.VSMShadowMap;
+    // the shadow is drawn once a pose, in view(), not in every render: each frame renders the scene four times, two
+    // passes for each of two views, and each drew the same soft shadow map again. 4 Dec, on an M4: 50 fps at 3440 by
+    // 1190 and on a 2x laptop's 1512 by 982, then 60 at both, every pixel the same
+    r.shadowMap.autoUpdate = false;
     r.autoClear = false;
     this.cream = new T.Color(machine.m.cream);
     const scene = machine.scene;
@@ -734,6 +739,7 @@ export class Stage {
     colours(this.T, "lit");
     const { r } = this;
     const scene = this.m.scene;
+    if (this.m.moved) { r.shadowMap.needsUpdate = true; this.m.moved = false; }
     const s = this.set(key, Math.max(1, Math.round(rect.w)), Math.max(1, Math.round(rect.h)));
     scene.overrideMaterial = this.normalMat;
     r.setRenderTarget(s.id); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
