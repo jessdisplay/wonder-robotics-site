@@ -568,7 +568,7 @@ function studio(T) {
 const AO_F = `
 uniform sampler2D tId, tDepth;
 uniform vec2 halfSize;
-uniform float near, far, radius;
+uniform float near, far, radius, texel;
 uniform vec3 kernel[16];
 varying vec2 vUv;
 vec3 dec(vec2 e){
@@ -596,7 +596,9 @@ void main(){
     // the view knows nothing past its edge, so it counts as open
     if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) continue;
     float z = at(uv).z;
-    occ += step(s.z + .0015, z) * smoothstep(0., 1., radius / max(abs(p.z - z), 1e-4));
+    // the allowance grows with a sample's size on the floor: a small view, a phone's slide, spans a centimetre a sample,
+    // and a fixed 1.5 mm let the tilted floor shade itself in stripes (4 Dec)
+    occ += step(s.z + .0015 + 1.5 * texel, z) * smoothstep(0., 1., radius / max(abs(p.z - z), 1e-4));
   }
   gl_FragColor = vec4(vec3(1. - occ / 16.), 1.);
 }`;
@@ -671,10 +673,14 @@ export class Stage {
     }
     const sh = (frag, uniforms, extra = {}) => new T.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false, ...extra });
     this.aoMat = sh(AO_F, { tId: { value: null }, tDepth: { value: null }, halfSize: { value: new T.Vector2() },
-      near: { value: 0.1 }, far: { value: 60 }, radius: { value: radius }, kernel: { value: kernel } });
+      near: { value: 0.1 }, far: { value: 60 }, radius: { value: radius }, texel: { value: 0 }, kernel: { value: kernel } });
     this.softMat = sh(SOFT_F, { tAo: { value: null }, tDepth: { value: null }, px: { value: new T.Vector2() },
       near: { value: 0.1 }, far: { value: 60 }, strength: { value: ao } },
       { blending: T.MultiplyBlending, premultipliedAlpha: true, transparent: true });
+    // cream round a circle view, written as the page's own hex: a shader's colour goes to the screen unconverted
+    const page = new T.Color(machine.m.cream).convertLinearToSRGB();
+    this.cornerMat = sh(`uniform vec3 cream; varying vec2 vUv;
+      void main(){ vec2 q = vUv * 2. - 1.; if (dot(q, q) <= 1.) discard; gl_FragColor = vec4(cream, 1.); }`, { cream: { value: page } });
     this.quad = new T.Mesh(new T.PlaneGeometry(2, 2));
     this.quad.frustumCulled = false;
     this.flat = new T.Scene();
@@ -715,8 +721,8 @@ export class Stage {
     return this.m.hopperOn(this.caster.ray);
   }
 
-  // one view into a rect of the canvas, in CSS pixels from its top left
-  view(camera, rect, key = "main") {
+  // one view into a rect of the canvas, in CSS pixels from its top left; a circle view paints the rect's corners cream
+  view(camera, rect, key = "main", circle = false) {
     const { r } = this;
     const scene = this.m.scene;
     const s = this.set(key, Math.max(1, Math.round(rect.w)), Math.max(1, Math.round(rect.h)));
@@ -726,7 +732,7 @@ export class Stage {
     const u = this.aoMat.uniforms;
     u.tId.value = s.id.texture; u.tDepth.value = s.id.depthTexture;
     u.halfSize.value.set((camera.right - camera.left) / 2, (camera.top - camera.bottom) / 2);
-    u.near.value = camera.near; u.far.value = camera.far;
+    u.near.value = camera.near; u.far.value = camera.far; u.texel.value = (camera.right - camera.left) / s.w;
     this.quad.material = this.aoMat;
     r.setRenderTarget(s.ao); r.render(this.flat, this.qcam);
 
@@ -743,6 +749,7 @@ export class Stage {
     v.near.value = camera.near; v.far.value = camera.far;
     this.quad.material = this.softMat;
     r.render(this.flat, this.qcam);
+    if (circle) { this.quad.material = this.cornerMat; r.render(this.flat, this.qcam); }
     r.setScissorTest(false);
   }
 }
@@ -783,6 +790,85 @@ export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch:
   cam.updateMatrixWorld();
 }
 
+/* ---- where the machine and the close view go in a box (Jesse, 4 Dec: "this is cut off"). A shot narrower than the
+   box shows more line either side of it, and on this oblique view that line climbs out of the top and the bottom; so
+   the whole machine is held, in the space the readings and the page's furniture leave it, and no window shape and no
+   turn can cut a hopper or slide one under a reading. The close view, a circle as in the film, follows the taco so
+   every portion is still seen falling large. The circle goes under the scale, beside it, or under the machine: the
+   way that shows the machine largest, so long as the circle is large enough to watch a portion fall.
+   In CSS pixels from the box's top left. steps, scale: the readings' rects {x0, y0, x1, y1}; floor: the line the
+   page's furniture at the bottom starts at, less a gap; aspect: the machine's width over its height as the camera
+   sees it; narrow: the readings stacked at the top of a small box. Returns { main: {x, y, w, h}, close: {x, y, d} }. */
+export function frame({ w, h, pad, gap, em, steps, scale, floor, aspect, narrow }) {
+  const dmax = Math.min(18.5 * em, w - 2 * pad), dmin = 0.75 * dmax, edge = 8;
+  // the machine as large as it fits in a space, centred in it, kept off the space's edges by the line's own spill
+  const fit = (x0, y0, x1, y1) => {
+    const W = x1 - x0 - 2 * edge, H = y1 - y0 - 2 * edge;
+    if (W < 40 || H < 40) return null;
+    const mw = Math.min(W, H * aspect), mh = mw / aspect;
+    return { x: x0 + (x1 - x0 - mw) / 2, y: y0 + (y1 - y0 - mh) / 2, w: mw, h: mh };
+  };
+  const ways = [];
+  if (!narrow) {
+    // under the scale
+    const du = Math.min(scale.x1 - scale.x0, floor - scale.y1 - gap);
+    ways.push({ main: fit(pad, steps.y1 + gap, scale.x0 - gap, floor), close: { x: (scale.x0 + scale.x1) / 2, y: scale.y1 + gap + du / 2, d: du } });
+    // beside the scale, at its top, or under the steps where the steps reach that far
+    let top = scale.y0, db = Math.min(dmax, floor - top);
+    if (scale.x0 - gap - db < steps.x1 + gap) { top = steps.y1 + gap; db = Math.min(dmax, floor - top); }
+    const left = scale.x0 - gap - db;
+    ways.push({ main: fit(pad, steps.y1 + gap, left - gap, floor), close: { x: left + db / 2, y: top + db / 2, d: db } });
+  }
+  // under the machine, the two centred together in the space under the readings
+  const top = Math.max(steps.y1, scale.y1) + gap, room = floor - top;
+  const natural = (w - 2 * pad - 2 * edge) / aspect + 2 * edge;
+  const dt = Math.min(dmax, Math.max(dmin, room - gap - natural));
+  const mh = Math.min(natural, room - gap - dt), y0 = top + (room - mh - gap - dt) / 2;
+  ways.push({ main: fit(pad, y0, w - pad, y0 + mh), close: { x: w / 2, y: y0 + mh + gap + dt / 2, d: dt } });
+  // the machine's width, less as the circle falls short of its full size; a circle under 120 px shows no fall at all
+  const ok = ways.filter((v) => v.main && v.close.d >= 120);
+  const score = (v) => v.main.w * Math.min(1, v.close.d / dmax);
+  if (ok.length) return ok.reduce((a, b) => (score(b) > score(a) ? b : a));
+  // a box with no room for both: the machine alone, under the readings
+  return { main: fit(pad, top, w - pad, floor) || { x: 0, y: 0, w, h }, close: null };
+}
+
+/* ---- what the camera can see of the machine: every part's box at five moments of the film, so the taco's run is
+   inside it, and on the lit stage where each of those corners throws its shadow on the floor. A flat list of x, y, z. */
+function bounds(mc, stage) {
+  const T = mc.THREE, b = new T.Box3(), pts = [];
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    mc.pose(mc.m.end * f);
+    mc.scene.updateMatrixWorld(true);
+    for (const { mesh } of mc.parts) {
+      if (!mesh.visible) continue;
+      b.setFromObject(mesh);
+      if (b.isEmpty()) continue;
+      for (let i = 0; i < 8; i += 1) pts.push(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z);
+    }
+  }
+  if (stage) {
+    const d = stage.key.target.position.clone().sub(stage.key.position).normalize(), floor = stage.box.min.y;
+    for (let i = 0, n = pts.length; i < n; i += 3) {
+      const s = (floor - pts[i + 1]) / d.y;
+      pts.push(pts[i] + d.x * s, floor, pts[i + 2] + d.z * s);
+    }
+  }
+  return new Float32Array(pts);
+}
+
+// those points' spread across a camera's view, in its own metres
+function spread(pts, cam) {
+  const e = cam.matrixWorldInverse.elements;
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < pts.length; i += 3) {
+    const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+    const u = e[0] * x + e[4] * y + e[8] * z + e[12], v = e[1] * x + e[5] * y + e[9] * z + e[13];
+    if (u < x0) x0 = u; if (u > x1) x1 = u; if (v < y0) y0 = v; if (v > y1) y1 = v;
+  }
+  return { x0, x1, y0, y1 };
+}
+
 /* ---- what a hopper's label says: its food, the portion a taco takes, how it is held, from the ingredient sheet; then,
    once the data carries the time line, the second on the clock the film's taco had that portion weighed, or that the
    film's taco passes it by (Jesse, 4 Dec: "time tooltips") */
@@ -819,6 +905,8 @@ const READ_CSS = `
   font-size:clamp(16px,1.05vw,30px);line-height:1.3;color:#3A1515;--mono-f:var(--mono,ui-monospace,Menlo,monospace)}
 .live-read p{margin:0}
 .live-read [hidden]{display:none!important}
+.live-read .rd-lens{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+.live-read .rd-lens circle,.live-read .rd-lens line{fill:none;stroke:#3A1515}
 .live-read .rd-steps{position:absolute;left:var(--pad);top:var(--pad);display:flex;flex-wrap:wrap;gap:.4em 1.4em;
   list-style:none;margin:0;padding:.7em 1.05em .55em;max-width:calc(100% - 2 * var(--pad) - 20em);box-sizing:border-box;
   background:#FBF4ED;border-radius:14px;box-shadow:0 0 0 1px #EEE0DE}
@@ -854,6 +942,9 @@ const READ_CSS = `
 .live-read.narrow .rd-steps li:not(.on),.live-read.narrow .rd-rows,.live-read.narrow .rd-total{display:none}
 .live-read.narrow .rd-scale{width:auto;right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em))}
 .live-read.narrow .rd-steps{max-width:calc(100% - 2 * var(--pad))}
+.live-read.tight .rd-scale{left:auto;right:var(--pad);top:var(--pad)}
+.live-read.tight .rd-head{padding-bottom:0;border-bottom:0}
+.live-read.tight .rd-head span{display:none}
 @media print{.live-read{display:none}}`;
 
 function readings(box, mc) {
@@ -891,29 +982,49 @@ function readings(box, mc) {
   const reading = el("b");
   weigh.append(el("i"), reading);
   weigh.hidden = true;
-  root.append(steps, scale, weigh);
+  const svg = (tag) => document.createElementNS("http://www.w3.org/2000/svg", tag);
+  const lensSvg = svg("svg"), lensG = svg("g"), outline = svg("circle"), ringEl = svg("circle"), wire = svg("line");
+  lensSvg.setAttribute("class", "rd-lens");
+  lensG.append(ringEl, wire, outline);
+  lensSvg.append(lensG);
+  lensG.style.display = "none";
+  let lensBox = null;
+  root.append(lensSvg, steps, scale, weigh);
   box.append(root);
+  // in the box's own pixels, which a transform on the box, such as a page's slow zoom on a slide, does not change
+  const rel = (e) => ({ x0: e.offsetLeft, y0: e.offsetTop, x1: e.offsetLeft + e.offsetWidth, y1: e.offsetTop + e.offsetHeight });
+  // the readings' own boxes and the close view's, in CSS pixels from the box's top left, for a label to keep off
+  const blocks = () => [rel(steps), rel(scale)].concat(lensBox ? [lensBox] : []);
 
   const [c0, c1] = tl.clock;
   const sec = (s) => `${Math.min(Math.max(s - c0, 0), c1 - c0).toFixed(1)} s`;
   const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
   const cell = new mc.THREE.Box3(), at = new mc.THREE.Vector3();
   return {
-    // the readings' own boxes, in CSS pixels from the box's top left, for a label to keep off
-    blocks() {
-      const b = box.getBoundingClientRect();
-      return [steps, scale].map((e) => { const r = e.getBoundingClientRect(); return { x0: r.left - b.left, y0: r.top - b.top, x1: r.right - b.left, y1: r.bottom - b.top }; });
-    },
-    // the space the readings leave the machine, in CSS pixels from the box's top left
-    free(w, h) {
+    blocks,
+    els: [steps, scale],
+    // the readings where they stand in this box, what frame() needs: a narrow box stacks the scale, its clock alone,
+    // under the steps; a tight one, a phone's slide in the deck, puts the clock beside the step
+    measure(w, tight = false) {
       root.classList.toggle("narrow", w < 760);
-      const b = box.getBoundingClientRect(), gap = 12;
-      const st = steps.getBoundingClientRect();
-      // a narrow box stacks the scale under the steps, its clock alone
-      if (w < 760) root.style.setProperty("--below", `${(st.bottom - b.top + 8).toFixed(1)}px`);
-      const sc = scale.getBoundingClientRect();
-      if (w < 760) return { x0: 0, y0: sc.bottom - b.top + gap, x1: w, y1: h };
-      return { x0: 0, y0: st.bottom - b.top + gap, x1: sc.left - b.left - gap, y1: h };
+      root.classList.toggle("tight", tight);
+      const st = rel(steps);
+      if (w < 760) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
+      const em = parseFloat(getComputedStyle(root).fontSize);
+      return { steps: st, scale: rel(scale), pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+    },
+    // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
+    lens(c, ring) {
+      lensBox = c && { x0: c.x - c.d / 2, y0: c.y - c.d / 2, x1: c.x + c.d / 2, y1: c.y + c.d / 2 };
+      lensG.style.display = c ? "" : "none";
+      if (!c) return;
+      const em = parseFloat(getComputedStyle(root).fontSize), fine = Math.max(1.5, em * 0.075).toFixed(2);
+      const at = (e, a) => { for (const k in a) { const v = typeof a[k] === "number" ? a[k].toFixed(1) : a[k]; if (e.getAttribute(k) !== v) e.setAttribute(k, v); } };
+      at(outline, { cx: c.x, cy: c.y, r: c.d / 2, "stroke-width": Math.max(2, em * 0.12).toFixed(2) });
+      at(ringEl, { cx: ring.x, cy: ring.y, r: ring.r, "stroke-width": fine });
+      const dx = c.x - ring.x, dy = c.y - ring.y, n = Math.hypot(dx, dy) || 1;
+      at(wire, { x1: ring.x + dx / n * ring.r, y1: ring.y + dy / n * ring.r, x2: c.x - dx / n * c.d / 2, y2: c.y - dy / n * c.d / 2, "stroke-width": fine });
+      wire.style.display = n > ring.r + c.d / 2 ? "" : "none";
     },
     update(t, cam, w, h) {
       const last = tl.steps.length - 1;
@@ -947,11 +1058,8 @@ function readings(box, mc) {
         weigh.hidden = !inside;
         if (inside) {
           set(reading, "textContent", `${Math.round(grams)} g`);
-          const b = box.getBoundingClientRect(), r = weigh.getBoundingClientRect(), half = r.height / 2;
-          const hits = (x0, x1) => x1 > w - 12 || [steps, scale].some((e) => {
-            const k = e.getBoundingClientRect();
-            return x0 < k.right - b.left && x1 > k.left - b.left && y - half < k.bottom - b.top && y + half > k.top - b.top;
-          });
+          const r = { width: weigh.offsetWidth, height: weigh.offsetHeight }, half = r.height / 2;
+          const hits = (x0, x1) => x1 > w - 12 || blocks().some((k) => x0 < k.x1 && x1 > k.x0 && y - half < k.y1 && y + half > k.y0);
           const left = hits(x - 5, x - 5 + r.width) && !hits(x + 5 - r.width, x + 5);
           set(weigh, "className", `rd-weigh${left ? " left" : ""}${live ? " reading" : ""}`);
           weigh.style.transform = left ? `translate(${(x + 5 - r.width).toFixed(1)}px, ${(y - half).toFixed(1)}px)`
@@ -962,12 +1070,15 @@ function readings(box, mc) {
   };
 }
 
-/* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It fills its
-   box, plays the film's time line while it is on screen, turns when dragged, and names the hopper or the sleeve under
-   the pointer or a tap; over it run the film's steps, its scale and the reading under the cradle. Anyone who asks for less motion gets it still, at the middle of the film. If the browser cannot draw it, the
-   box keeps the picture it was given and the reason goes to the console: a page never shows a broken model.
-   Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look }) */
-export async function mountLive(box, src, { look = "line" } = {}) {
+/* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It holds the
+   whole machine in its box, with the film's close view on the taco beside it, plays the film's time line while it is
+   on screen, turns when dragged, and names the hopper or the sleeve under the pointer or a tap; over it run the film's
+   steps, its scale and the reading under the cradle. keep: the page's own furniture over the box's foot, the hint and
+   any buttons, which the machine stays above. Anyone who asks for less motion gets it still, at the middle of the
+   film. If the browser cannot draw it, the box keeps the picture it was given and the reason goes to the console: a
+   page never shows a broken model.
+   Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look, keep }) */
+export async function mountLive(box, src, { look = "line", keep = [] } = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "live-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -990,10 +1101,12 @@ export async function mountLive(box, src, { look = "line" } = {}) {
   const rd = m.m.timeline && m.m.scale ? readings(box, m) : null;
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const film = m.m.views.mainH / m.m.views.main;              // the film's main view, height over width
-  const cam = new T.OrthographicCamera();
+  const cam = new T.OrthographicCamera(), near = new T.OrthographicCamera();
+  const home = m.shot("main", 0);                              // the film's opening shot, the whole line
+  const pts = bounds(m, look === "lit" ? paint : null);
   const turn = { yaw: 0, pitch: 0 };
-  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, free = null, seen = false, raf = 0, last = 0, drag = null;
+  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, geo = null, lay = null, ext = null, laid = "";
+  let seen = false, raf = 0, last = 0, drag = null;
 
   function fit() {
     w = box.clientWidth; h = box.clientHeight;
@@ -1002,24 +1115,54 @@ export async function mountLive(box, src, { look = "line" } = {}) {
     const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8e6 / (w * h)));
     paint.size(w, h, dpr);
     rect = { x: 0, y: 0, w, h };
-    // the space the readings leave the machine; where they would leave too little, the machine takes the whole box
-    free = rd ? rd.free(w, h) : null;
-    if (!free || free.x1 - free.x0 < w * 0.45 || free.y1 - free.y0 < h * 0.45) free = { x0: 0, y0: 0, x1: w, y1: h };
+    place();
     return true;
+  }
+  // the readings as they stand, and the line the page's furniture at the bottom starts at: the hint, any buttons. The
+  // furniture is measured on the screen and brought into the box's own pixels, so a zoom on the box does not move it.
+  let seenAs = "";
+  function place() {
+    const pad = Math.min(48, Math.max(16, w * 0.024));
+    geo = rd ? rd.measure(w) : { steps: { x0: pad, y0: 0, x1: pad, y1: 0 }, scale: { x0: w - pad, y0: 0, x1: w - pad, y1: 0 },
+      pad, em: 16, gap: 12, narrow: true };
+    const b = box.getBoundingClientRect(), sx = b.width / w || 1, sy = b.height / h || 1;
+    seenAs = `${b.width} ${b.height}`;
+    geo.furniture = keep.map((e) => e && e.getBoundingClientRect()).filter((r) => r && r.width && r.left < b.right && r.right > b.left
+      && r.top < b.bottom && r.bottom > b.top).map((r) => ({ x0: (r.left - b.left) / sx, y0: (r.top - b.top) / sy, x1: (r.right - b.left) / sx, y1: (r.bottom - b.top) / sy }));
+    geo.floor = Math.min(h - geo.pad, ...geo.furniture.map((k) => k.y0 - geo.gap));
+    // a short narrow box, a phone's slide in the deck, has no room under the stacked readings for the machine at its
+    // width (4 Dec, 41 px left in a 390 by 220 slide): the clock goes up beside the step
+    if (rd && geo.narrow && geo.floor - Math.max(geo.steps.y1, geo.scale.y1) - geo.gap < 0.4 * (w - 2 * geo.pad)) Object.assign(geo, rd.measure(w, true));
+    lay = null;
   }
   function draw() {
     if (!rect) return;
     m.pose(t);
-    const [x, z, width] = m.shot("main", t);
-    // the film's shot fits the free space, all of its width and of the film's height, with the shot's centre in the
-    // middle of that space; the rest of the box shows more of the line round it
-    const k = Math.max(width / (free.x1 - free.x0), width * film / (free.y1 - free.y0));      // metres a CSS pixel
-    aimCamera(T, cam, m, [x, z, width], h / w, turn);
-    const cx = (free.x0 + free.x1) / 2, cy = (free.y0 + free.y1) / 2;
-    cam.left = -cx * k; cam.right = (w - cx) * k; cam.top = cy * k; cam.bottom = -(h - cy) * k;
+    // the whole machine, as turned, in the space frame() gives it; laid out again only when the box, its size on the
+    // screen or the turn changes
+    const v = box.getBoundingClientRect();
+    if (`${v.width} ${v.height}` !== seenAs) place();
+    aimCamera(T, cam, m, home, 1, turn);
+    const turned = `${turn.yaw} ${turn.pitch}`;
+    if (turned !== laid) { ext = spread(pts, cam); laid = turned; lay = null; }
+    if (!lay) lay = rd ? frame({ w, h, ...geo, aspect: (ext.x1 - ext.x0) / (ext.y1 - ext.y0) })
+      : { main: { x: geo.pad, y: geo.pad, w: w - 2 * geo.pad, h: geo.floor - geo.pad }, close: null };
+    const R = lay.main, k = Math.max((ext.x1 - ext.x0) / R.w, (ext.y1 - ext.y0) / R.h);     // metres a CSS pixel
+    const ux = (ext.x0 + ext.x1) / 2, uy = (ext.y0 + ext.y1) / 2, rx = R.x + R.w / 2, ry = R.y + R.h / 2;
+    cam.left = ux - rx * k; cam.right = ux + (w - rx) * k; cam.top = uy + ry * k; cam.bottom = uy - (h - ry) * k;
     cam.updateProjectionMatrix();
     if (look === "lit") paint.view(cam, rect);
-    else paint.view("main", cam, rect, lineWidths(m, "main", width / k));
+    else paint.view("main", cam, rect, lineWidths(m, "main", home[2] / k));
+    // the close view on the taco, in its circle, and the ring on the machine where it looks
+    const c = lay.close;
+    if (c) {
+      const shot = m.shot("close", t), r = { x: c.x - c.d / 2, y: c.y - c.d / 2, w: c.d, h: c.d };
+      aimCamera(T, near, m, shot, 1, turn);
+      if (look === "lit") paint.view(near, r, "close", true);
+      else paint.view("close", near, r, { ...lineWidths(m, "close", c.d), circle: true });
+      const p = new T.Vector3(...B(shot[0], m.m.cy, shot[1])).project(cam);
+      rd.lens(c, { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, r: shot[2] / 2 / k });
+    } else if (rd) rd.lens(null);
     if (rd) rd.update(t, cam, w, h);
   }
   function tick(now) {
@@ -1034,31 +1177,49 @@ export async function mountLive(box, src, { look = "line" } = {}) {
   const wake = () => { if (seen && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
 
   new ResizeObserver(() => { if (fit()) draw(); }).observe(box);
-  if (rd && document.fonts) document.fonts.ready.then(() => { if (fit()) draw(); });   // the readings' size, in their own type
+  // the readings and the furniture change size when their type arrives, which can be after fonts.ready: the mono type
+  // is asked for only once the readings draw. On 4 Dec at 3440 by 1440 the scale grew 31 px after the layout and the
+  // close view sat under it.
+  const sized = new ResizeObserver(() => { if (rect) { place(); draw(); } });
+  for (const e of [...(rd ? rd.els : []), ...keep]) if (e) sized.observe(e);
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { rootMargin: "10% 0px" }).observe(box);
 
   // the hopper or the sleeve under a point in the box, and its label
   const caster = new T.Raycaster();
   function label(x, y) {
-    caster.setFromCamera(new T.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
+    const c = lay && lay.close;
+    if (c && Math.hypot(x - c.x, y - c.y) < c.d / 2) caster.setFromCamera(new T.Vector2((x - c.x) / c.d * 2, -(y - c.y) / c.d * 2), near);
+    else caster.setFromCamera(new T.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
     const words = m.labelOn(caster.ray);
     if (!words) { tip.hidden = true; box.style.cursor = ""; return; }
     const [name, ...facts] = words;
     tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }),
       ...facts.map((f) => Object.assign(document.createElement("span"), { textContent: f })));
     tip.hidden = false;
-    const r = tip.getBoundingClientRect();
-    // above the point and to its right if that is clear of the readings, else below it, else to its left
-    const keep = rd ? rd.blocks() : [];
-    const spots = [[x + 20, y - r.height - 20], [x + 20, y + 28], [x - r.width - 20, y - r.height - 20], [x - r.width - 20, y + 28]]
+    // its width measured from the box's left edge, where it has the whole box to take, and never wider than the box: on
+    // a phone a long fact wraps instead of running off the side (4 Dec, 420 px of label in a 390 px box)
+    tip.style.left = "0px";
+    tip.style.maxWidth = `${w - 24}px`;
+    tip.style.whiteSpace = "normal";
+    const r = { width: tip.offsetWidth, height: tip.offsetHeight };
+    // above the point and to its right, else below it, else to its left; for a point inside the close view, beside or
+    // under the circle; the first spot clear of the readings, the circle and the page's furniture, else the one that
+    // covers least of them
+    // the page's own furniture counts far more than a reading: on a phone's slide there is no clear spot (4 Dec, 132 px
+    // between the readings and the hint for a 133 px label), and a passing label may cover the step, never the page's hint
+    const blocks = (rd ? rd.blocks().map((k) => ({ ...k, cost: 1 })) : []).concat(geo.furniture.map((k) => ({ ...k, cost: 1000 })));
+    const inside = blocks.filter((k) => x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1);
+    const spots = [[x + 20, y - r.height - 20], [x + 20, y + 28], [x - r.width - 20, y - r.height - 20], [x - r.width - 20, y + 28],
+      ...inside.flatMap((k) => [[k.x0 - r.width - 20, y - r.height / 2], [x - r.width / 2, k.y1 + 20], [k.x1 + 20, y - r.height / 2]])]
       .map(([l, tp]) => [Math.max(12, Math.min(l, w - r.width - 12)), Math.max(12, Math.min(tp, h - r.height - 12))]);
-    const clear = ([l, tp]) => keep.every((k) => l + r.width < k.x0 || l > k.x1 || tp + r.height < k.y0 || tp > k.y1);
-    const [l, tp] = spots.find(clear) || spots[0];
+    const cover = ([l, tp]) => blocks.reduce((sum, k) => sum + k.cost * Math.max(0, Math.min(l + r.width, k.x1) - Math.max(l, k.x0))
+      * Math.max(0, Math.min(tp + r.height, k.y1) - Math.max(tp, k.y0)), 0);
+    const [l, tp] = spots.reduce((a, c) => (cover(c) < cover(a) ? c : a));
     tip.style.left = l + "px";
     tip.style.top = tp + "px";
     box.style.cursor = "pointer";
   }
-  const at = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const at = (e) => { const b = box.getBoundingClientRect(); return [(e.clientX - b.left) * w / b.width, (e.clientY - b.top) * h / b.height]; };
   canvas.addEventListener("pointerdown", (e) => {
     drag = { x: e.clientX, y: e.clientY, yaw: turn.yaw, pitch: turn.pitch, moved: false };
     canvas.setPointerCapture(e.pointerId);

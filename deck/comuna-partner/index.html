@@ -713,8 +713,10 @@
   <script type="module">
     /* the live model (Jesse, 3 Dec: "wtf happened to the 3d model"): if it cannot draw here, the film's frame stays */
     const box = document.getElementById("cp-live"), d = box.dataset;
+    // the hint and the deck's own buttons over the slide's foot, which the machine stays above
+    const keep = [box.parentElement.querySelector(".cp-hint"), ...document.querySelectorAll(".dl-pdf, #prev, #next, #full, #count")];
     import(d.liveJs).then(({ mountLive }) => mountLive(box, { three: d.liveThree, motion: d.liveMotion, parts: d.liveParts,
-      lit: d.liveLit, food: d.liveFood, print: d.livePrint }, { look: "lit" })).catch((e) => console.warn("no live model here", e));
+      lit: d.liveLit, food: d.liveFood, print: d.livePrint }, { look: "lit", keep })).catch((e) => console.warn("no live model here", e));
   </script>
 </section>
 
