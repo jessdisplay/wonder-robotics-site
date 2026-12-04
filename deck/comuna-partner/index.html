@@ -602,8 +602,10 @@
      own paper, the paper carried on past its edge at the film's scale; copied here, because the work deck keeps its files behind its own server lock. */
   .cm-intro{background:#EDE7E1}
   .cm-intro .in{padding:0;container-type:size}
-  .cm-intro .in::before{content:"";position:absolute;left:50%;top:50%;width:calc(2*min(100cqw,100cqh*16/9));aspect-ratio:16/9;transform:translate(-50%,-50%);
-                        background:url("../../img/deck/comuna/intro/moon-time-paper.jpg") 50% 50%/100% 100% no-repeat}
+  /* the paper run on above and below to a square (tools/paper_tall.py): an upright window is as tall as twice the film
+     and more, and the slide's own colour showed past the paper's edge, 4 Dec 2026 */
+  .cm-intro .in::before{content:"";position:absolute;left:50%;top:50%;width:calc(2*min(100cqw,100cqh*16/9));aspect-ratio:1;transform:translate(-50%,-50%);
+                        background:url("../../img/deck/comuna/intro/moon-time-paper-tall.jpg") 50% 50%/100% 100% no-repeat}
   .cm-intro .cm-mt{opacity:1;position:absolute;left:50%;top:50%;width:min(100cqw,calc(100cqh*16/9));height:auto;aspect-ratio:16/9;transform:translate(-50%,-50%);display:block}
   .cm-intro .cm-play{position:absolute;left:50%;bottom:calc(120*var(--u));transform:translateX(-50%);z-index:2;padding:calc(18*var(--u)) calc(30*var(--u));
                      border:0;border-radius:999px;background:#3A1515;color:#FBF4ED;cursor:pointer;font:500 calc(22*var(--u))/1 var(--mono);letter-spacing:.08em;text-transform:uppercase}
