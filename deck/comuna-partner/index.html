@@ -531,6 +531,35 @@
     width:var(--iw);height:var(--ih);
     left:clamp(min(0px, 100cqw - var(--iw)), calc(50% - var(--cx) * var(--iw)), max(0px, 100cqw - var(--iw)));
     top:clamp(min(0px, 100cqh - var(--ih)), calc(var(--ty) - var(--cy) * var(--ih)), max(0px, 100cqh - var(--ih)))}
+  /* an upright window takes none of that 6%: there the picture is already across the full width, and its words sit at
+     its edges (the R&D page's tax line, the cart's figures were cut on an upright iPad, 4 Dec 2026) */
+  @container (max-aspect-ratio:6/5){ .cm-ext .plate>img{--iw:var(--fit)} }
+  /* a page with its own upright picture (the factory, deck-posters/source/upright.py): in a window narrower than 9:10
+     that picture, cut to the window's shape with a fifth of the cut off the top, and the wide one rests */
+  .cm-ext .plate>img.cm-up{display:none}
+  @container (max-aspect-ratio:9/10){
+    .cm-ext .plate:has(>.cm-up)>img{display:none}
+    .cm-ext .plate>img.cm-up{display:block;left:0;top:0;width:100%;height:100%;object-fit:cover;object-position:50% 20%}
+  }
+  /* a board of photos that fills any screen (Jesse, 4 Dec 2026: "make sure eveything is full screen"; the coffee board
+     as one picture left a strip on his 3440 window). Each photo fills its own panel, cut round the point the signed-off
+     board was cut round, so a 16:9 screen shows that board to the pixel. Wider than 7:5 the big photo takes two thirds
+     across, the close-ups stacked beside it; narrower, two thirds down, the close-ups side by side under it.
+     --ar the photo's shape, --cx/--cy the point it is cut round. */
+  .cm-board .plate{container-type:size;background:var(--ground)}
+  .cm-board .grid{position:absolute;inset:0;display:grid;--bd:calc(100cqh * 12 / 1080);gap:var(--bd);
+                  grid-template-columns:calc(200% / 3 - var(--bd) / 2) minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+  .cm-board .grid>div{container-type:size;position:relative;overflow:hidden}
+  .cm-board .grid>div:first-child{grid-row:1 / 3}
+  .cm-board .grid img{position:absolute;max-width:none;object-fit:fill;
+    --iw:max(100cqw, 100cqh * var(--ar));width:var(--iw);height:calc(var(--iw) / var(--ar));
+    left:clamp(100cqw - var(--iw), 50cqw - var(--cx) * var(--iw), 0px);
+    top:clamp(100cqh - var(--iw) / var(--ar), 50cqh - var(--cy) * var(--iw) / var(--ar), 0px)}
+  @container (max-aspect-ratio:7/5){
+    .cm-board .grid{--bd:calc(100cqw * 12 / 1080);grid-template-columns:repeat(2,minmax(0,1fr));
+                    grid-template-rows:calc(200% / 3 - var(--bd) / 2) minmax(0,1fr)}
+    .cm-board .grid>div:first-child{grid-row:auto;grid-column:1 / 3}
+  }
   /* a film page: their player, 16:9, as large as the screen allows, centred on its own ground (it is Makr Shakr's film,
      embedded from their own channel, never re-hosted) */
   /* Who we work with, in Comuna's colours (Jesse, 12 Nov: "these should be brown and maybe we use the light blue there
@@ -733,9 +762,10 @@
   .fs-cart .fs-top .fs-dh{top:calc(100% + 1.8em)}
   .fs-cart .fs-top figcaption{margin-top:4.9em}
 
-  /* what goes in: the three tacos and the line over the table of hoppers */
+  /* what goes in: the three tacos and the line over the table of hoppers. The table keeps every row whole and the line
+     drawing takes what is left, up to its own size (at 768 by 1024 the last row ran 33 px into the footer, 4 Dec 2026) */
   .fs-ing{--dw:calc(var(--cw)*.44);grid-template-columns:minmax(0,var(--dw)) minmax(0,1fr);
-          grid-template-rows:auto min(calc(var(--dw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.27)) minmax(0,1fr) auto;
+          grid-template-rows:auto minmax(0,min(calc(var(--dw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.27))) minmax(min-content,1fr) auto;
           grid-template-areas:"h tacos" "draw notes" "table table" "foot foot";column-gap:calc(var(--gap)*1.6);row-gap:calc(var(--gap)*.75)}
   .fs-ing .fs-h{align-self:end}
   .fs-ing .fs-tacos{grid-area:tacos;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
@@ -804,8 +834,8 @@
                       calc((var(--band) - 37*var(--t1) - 9.8*var(--t0) - var(--gap)/2)/1.2626))}
     .fs-cart .fs-draw{height:calc(var(--fw)*1.2626 + 9.8*var(--t0) + var(--gap)/2)}
     .fs-ing{--dw:var(--cw);grid-template-columns:minmax(0,1fr);
-            grid-template-rows:auto auto min(calc(var(--cw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.17)) auto minmax(0,1fr) auto;
-            grid-template-areas:"h" "tacos" "draw" "notes" "table" "foot"}
+            grid-template-rows:auto auto minmax(0,min(calc(var(--cw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.17))) auto minmax(min-content,1fr) auto;
+            grid-template-areas:"h" "tacos" "draw" "notes" "table" "foot";row-gap:calc(var(--gap)*.45)}
     .fs-ing td{white-space:normal}
     .fs-how{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "facts" "steps" "foot"}
     .fs-how .fs-steps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
@@ -1083,8 +1113,8 @@
 </section>
 
 <section class="stage" id="s16" aria-label="Slide 16. Coffee at Newstead">
-  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#835E45;--ar:1.7778;--kw:1.3813;--Ar:2.3573;--cx:.6176;--cy:.5004;--ty:50%">
-    <div class="plate"><img src="../../img/deck/comuna/art/wide/03-coffee.jpg" width="2652" height="1125" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines; beside it, the fork setting a rust cup on the lit grate, and a guest at 7 am taking her slate cup as the arm draws back"></div>
+  <div class="slide"><div class="in full poster cm-poster cm-board" style="--ground:#FBF4ED">
+    <div class="plate"><div class="grid"><div style="--ar:1.491;--cx:.5;--cy:.6"><img src="../../img/deck/comuna/art/board/coffee-cart.jpg" width="2560" height="1717" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines"></div><div style="--ar:1.5066;--cx:.4;--cy:.6"><img src="../../img/deck/comuna/art/board/coffee-fork.jpg" width="1600" height="1062" alt="Concept: the fork setting a rust cup on the lit grate"></div><div style="--ar:1.5066;--cx:.5;--cy:.45"><img src="../../img/deck/comuna/art/board/coffee-guest.jpg" width="1600" height="1062" alt="Concept: a guest at 7 am taking her slate cup as the arm draws back"></div></div></div>
   </div></div>
 </section>
 
@@ -1124,7 +1154,7 @@
 
 <section class="stage" id="s20" aria-label="Slide 20. Where our machines are built">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#CECDCD;--ar:1.7778;--kw:2.0253;--Ar:3.6006;--cx:.4972;--cy:.5;--ty:50%">
-    <div class="plate"><img src="../../img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."></div>
+    <div class="plate"><img src="../../img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."><img class="cm-up" src="../../img/deck/comuna/art/upright/14-factory.jpg" width="1720" height="2294" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation." loading="lazy" decoding="async"></div>
   </div></div>
 </section>
 

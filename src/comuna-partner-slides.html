@@ -166,9 +166,10 @@
   .fs-cart .fs-top .fs-dh{top:calc(100% + 1.8em)}
   .fs-cart .fs-top figcaption{margin-top:4.9em}
 
-  /* what goes in: the three tacos and the line over the table of hoppers */
+  /* what goes in: the three tacos and the line over the table of hoppers. The table keeps every row whole and the line
+     drawing takes what is left, up to its own size (at 768 by 1024 the last row ran 33 px into the footer, 4 Dec 2026) */
   .fs-ing{--dw:calc(var(--cw)*.44);grid-template-columns:minmax(0,var(--dw)) minmax(0,1fr);
-          grid-template-rows:auto min(calc(var(--dw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.27)) minmax(0,1fr) auto;
+          grid-template-rows:auto minmax(0,min(calc(var(--dw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.27))) minmax(min-content,1fr) auto;
           grid-template-areas:"h tacos" "draw notes" "table table" "foot foot";column-gap:calc(var(--gap)*1.6);row-gap:calc(var(--gap)*.75)}
   .fs-ing .fs-h{align-self:end}
   .fs-ing .fs-tacos{grid-area:tacos;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
@@ -237,8 +238,8 @@
                       calc((var(--band) - 37*var(--t1) - 9.8*var(--t0) - var(--gap)/2)/1.2626))}
     .fs-cart .fs-draw{height:calc(var(--fw)*1.2626 + 9.8*var(--t0) + var(--gap)/2)}
     .fs-ing{--dw:var(--cw);grid-template-columns:minmax(0,1fr);
-            grid-template-rows:auto auto min(calc(var(--cw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.17)) auto minmax(0,1fr) auto;
-            grid-template-areas:"h" "tacos" "draw" "notes" "table" "foot"}
+            grid-template-rows:auto auto minmax(0,min(calc(var(--cw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.17))) auto minmax(min-content,1fr) auto;
+            grid-template-areas:"h" "tacos" "draw" "notes" "table" "foot";row-gap:calc(var(--gap)*.45)}
     .fs-ing td{white-space:normal}
     .fs-how{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "facts" "steps" "foot"}
     .fs-how .fs-steps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
@@ -505,8 +506,8 @@
 </section>
 
 <section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Coffee at Newstead">
-  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#835E45;--ar:1.7778;--kw:1.3813;--Ar:2.3573;--cx:.6176;--cy:.5004;--ty:50%">
-    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/03-coffee.jpg" width="2652" height="1125" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines; beside it, the fork setting a rust cup on the lit grate, and a guest at 7 am taking her slate cup as the arm draws back"></div>
+  <div class="slide"><div class="in full poster cm-poster cm-board" style="--ground:#FBF4ED">
+    <div class="plate"><div class="grid"><div style="--ar:1.491;--cx:.5;--cy:.6"><img src="{{root}}img/deck/comuna/art/board/coffee-cart.jpg" width="2560" height="1717" alt="Concept: Comuna's coffee cart at the park terrace, two robot arms between the machines"></div><div style="--ar:1.5066;--cx:.4;--cy:.6"><img src="{{root}}img/deck/comuna/art/board/coffee-fork.jpg" width="1600" height="1062" alt="Concept: the fork setting a rust cup on the lit grate"></div><div style="--ar:1.5066;--cx:.5;--cy:.45"><img src="{{root}}img/deck/comuna/art/board/coffee-guest.jpg" width="1600" height="1062" alt="Concept: a guest at 7 am taking her slate cup as the arm draws back"></div></div></div>
   </div></div>
 </section>
 
@@ -546,7 +547,7 @@
 
 <section class="stage" id="s{{i}}" aria-label="Slide {{i}}. Where our machines are built">
   <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#CECDCD;--ar:1.7778;--kw:2.0253;--Ar:3.6006;--cx:.4972;--cy:.5;--ty:50%">
-    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."></div>
+    <div class="plate"><img src="{{root}}img/deck/comuna/art/wide/14-factory.jpg" width="5833" height="1620" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation."><img class="cm-up" src="{{root}}img/deck/comuna/art/upright/14-factory.jpg" width="1720" height="2294" alt="WHERE OUR MACHINES ARE BUILT. Australian owned. Our factory in China. Seen from above, CASA's taco line half built on the factory floor: its stainless frame and conveyor, the pink arm and the topping hoppers fitted, the wiring open, three technicians at work and its pink fluted panels waiting on a cart. Visualisation." loading="lazy" decoding="async"></div>
   </div></div>
 </section>
 
