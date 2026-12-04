@@ -59,35 +59,11 @@
   .cp-tag{position:absolute;left:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;font-family:var(--mono);
           font-size:clamp(12px,.9vw,18px);letter-spacing:.08em;text-transform:uppercase;color:#FBF4ED;text-shadow:0 1px 8px rgba(0,0,0,.45)}
   .cp-film .plate{background:#FBF4ED}
-  .cp-film .plate>img,.cp-film .plate>video{object-fit:contain}
-  /* the film, in the cut nearest the slide's shape: it stands at the top, clear of the deck's buttons at the foot, and
-     its band runs on to both edges as a strip behind it, the band's share of the film's height */
-  .cp-cuts{container-type:size;--keep:56px;--band:calc(88 / 1080)}
-  body:has(.dl-pdf) .cp-cuts{--keep:73px}
-  .cp-cuts[data-cut=tall]{--band:calc(156 / 1920)}
-  .cp-cuts::before{content:"";position:absolute;left:0;right:0;top:0;height:calc((100cqh - var(--keep)) * var(--band));background:#3A1515}
-  .cp-cuts>img,.cp-cuts>video{height:calc(100% - var(--keep));object-position:50% 0}
-  /* the band ends on a whole pixel and the film is sized from it, so the film's band and the strip end on the same row:
-     a band ending part way through a pixel blends that row on the film and not on the strip, a step at the join */
-  @supports (height:round(down,1.5px,1px)){
-    .cp-cuts{--whole:round(down,(100cqh - var(--keep)) * var(--band),1px)}
-    .cp-cuts::before{height:var(--whole)}
-    .cp-cuts>img,.cp-cuts>video{height:calc(var(--whole) / var(--band))}
-  }
-  .cp-cuts>.cp-print{display:none}
-  /* a PDF page is 16:9 whatever window printed it, so the PDF shows the 16:9 still and never waits on the picker */
-  @media print{
-    .cp-cuts,body:has(.dl-pdf) .cp-cuts{--keep:0px}
-    .cp-cuts[data-cut]{--band:calc(88 / 1080)}
-    .cp-cuts>img,.cp-cuts>video{height:100%}
-    .cp-cuts>img:not(.cp-print),.cp-cuts>video{display:none}
-    .cp-cuts>.cp-print{display:block}
-  }
-  @media screen and (max-width:760px),screen and (max-height:440px){
-    .cp-cuts,body:has(.dl-pdf) .cp-cuts{--keep:0px}   /* a phone scrolls past the pill */
-    .cp-cuts>img,.cp-cuts>video{height:100%}          /* the film fills the phone's width and covers the strip */
-    .cm-poster .plate.cp-cuts[data-cut=wide]{aspect-ratio:64/27}
-    .cm-poster .plate.cp-cuts[data-cut=tall]{aspect-ratio:9/16}
+  .cp-film .plate>img{object-fit:contain}
+  /* the film, drawn live from its own model: on a phone it takes the window's shape, never shorter than 3:4, so the panel
+     that drops in with each portion, the whole machine and the close view on the taco all have their room */
+  @media screen and (max-width:760px){
+    .cm-poster .plate.cp-run{aspect-ratio:auto;height:max(calc(100vw * 4 / 3),calc(100vh - var(--bar)));height:max(calc(100vw * 4 / 3),calc(100svh - var(--bar)))}
   }
   /* the taco machine, live: the film's own model in the lit finish, turned by a drag, each hopper named under a pointer */
   .cp-live canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
@@ -172,49 +148,19 @@
 
 <section class="stage" id="s{{i}}" aria-label="Slide {{i}}. The taco machine, the film">
   <div class="slide"><div class="in full poster cm-poster cp-film" style="--ground:#FBF4ED">
-    <div class="plate cp-cuts">
-      <img src="{{root}}img/deck/comuna/partner/taqueria-film.jpg" data-wide-src="{{root}}img/deck/comuna/partner/taqueria-film-wide.jpg" data-tall-src="{{root}}img/deck/comuna/partner/taqueria-film-tall.jpg" width="1920" height="1080" alt="Concept: the 3D film, one taco along the machine, every portion weighed and timed as it lands">
-      <img class="cp-print" src="{{root}}img/deck/comuna/partner/taqueria-film.jpg" width="1920" height="1080" alt="" aria-hidden="true">
-      <video data-src="{{root}}img/deck/comuna/partner/taqueria-film.mp4" data-wide-src="{{root}}img/deck/comuna/partner/taqueria-film-wide.mp4" data-tall-src="{{root}}img/deck/comuna/partner/taqueria-film-tall.mp4" muted loop playsinline preload="none" aria-hidden="true"></video>
+    <div class="plate cp-live cp-run" id="cp-run" data-live-js="{{root}}js/taqueria-live.js" data-live-three="{{root}}vendor/three/three.module.min.js"
+         data-live-motion="{{root}}img/deck/comuna/partner/live/taqueria-motion.json" data-live-parts="{{root}}img/deck/comuna/partner/live/taqueria-parts.bin">
+      <img src="{{root}}img/deck/comuna/partner/taqueria-film-still.jpg" width="3840" height="2160" alt="Concept: the 3D film at the taco out, each portion with its drop time and its grams, 20.86 seconds and 111 grams in all">
     </div>
   </div></div>
-  <script>
-    /* The film full screen at every window shape (4 Dec 2026): three cuts of the same film, each named on the still
-       and the film, and the one nearest the slide's shape plays. On a phone the slide takes that cut's shape, from the
-       window's. A cut changed while the film plays is fetched, then picks up at the same moment. */
-    (function () {
-      var plate = document.currentScript.parentElement.querySelector(".cp-cuts"),
-          img = plate.querySelector("img"), v = plate.querySelector("video"),
-          cuts = { wide: [2560, 1080, img.dataset.wideSrc, v.dataset.wideSrc], film: [1920, 1080, img.getAttribute("src"), v.dataset.src],
-                   tall: [1080, 1920, img.dataset.tallSrc, v.dataset.tallSrc] },
-          phone = matchMedia("screen and (max-width:760px),screen and (max-height:440px)");
-      function pick() {
-        if (!phone.matches && !(plate.clientWidth && plate.clientHeight)) return plate.dataset.cut || "film";   // not laid out yet
-        var keep = parseFloat(getComputedStyle(plate).getPropertyValue("--keep")) || 0,
-            bar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--bar")) || 0,
-            r = phone.matches ? innerWidth / Math.max(1, innerHeight - bar)
-                              : plate.clientWidth / Math.max(1, plate.clientHeight - keep);
-        return r > 2.05 ? "wide" : r < 1 ? "tall" : "film";   // the geometric means of the cuts' shapes
-      }
-      function set() {
-        var k = pick(), c = cuts[k], src = c[3];
-        if (plate.dataset.cut === k) return;
-        plate.dataset.cut = k;
-        img.src = c[2]; img.width = c[0]; img.height = c[1];
-        v.dataset.src = src;
-        if (!v.dataset.started || !window.wonderClip) return;
-        window.wonderClip(src).then(function (url) {
-          if (v.dataset.src !== src) return;
-          var t = v.currentTime;
-          v.addEventListener("loadedmetadata", function () { v.currentTime = t % v.duration; }, { once: true });
-          v.src = url;
-          var p = v.play();
-          if (p && p.catch) p.catch(function () {});
-        }).catch(function () { /* the film in the old cut plays on */ });
-      }
-      set();
-      if ("ResizeObserver" in window) new ResizeObserver(set).observe(plate); else addEventListener("resize", set);
-    })();
+  <script type="module">
+    /* the film, drawn from its own model (Jesse, 4 Dec: "these are still not full screen", then "will look better on a
+       drop in and out panel in the page"): the whole slide at every window shape, the machine clear of the deck's
+       buttons, and a panel that drops in with each portion. If it cannot draw here, the film's still stays. */
+    const box = document.getElementById("cp-run"), d = box.dataset;
+    const keep = [...document.querySelectorAll(".dl-pdf, #prev, #next, #full, #count")];
+    import(d.liveJs).then(({ mountLive }) => mountLive(box, { three: d.liveThree, motion: d.liveMotion, parts: d.liveParts },
+      { look: "line", keep, film: true })).catch((e) => console.warn("no live film here", e));
   </script>
 </section>
 

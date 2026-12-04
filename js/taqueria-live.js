@@ -15,12 +15,15 @@ let THREE;
 
 const B = (x, y, z) => [x, z, -y];          // Blender (z up) to three.js (y up)
 
+// the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light. three.js
+// keeps one such switch for the whole page, and a page can hold both looks, the film and the lit model, so each look
+// sets it before it makes a colour or draws one.
+const colours = (T, look) => { T.ColorManagement.enabled = look === "lit"; };
+
 export async function loadMachine(src) {
   // every path is the page's, as fetch reads them; a bare import would read three.js's path from this file instead
   THREE = await import(new URL(src.three, document.baseURI).href);
   const look = src.look || "line";
-  // the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light
-  THREE.ColorManagement.enabled = look === "lit";
   const [motion, bin] = await Promise.all([
     fetch(src.motion).then((r) => { if (!r.ok) throw new Error(`motion ${r.status}`); return r.json(); }),
     fetch(look === "lit" ? src.lit : src.parts).then((r) => { if (!r.ok) throw new Error(`parts ${r.status}`); return r.arrayBuffer(); }),
@@ -93,6 +96,7 @@ const finishOf = (name) => (FINISH.find(([re]) => re.test(name)) || [0, "cream"]
 class Machine {
   constructor(m, bin, look, food = {}, prints = {}, blank = false) {
     const lit = look === "lit";
+    colours(THREE, look);
     const pad = (n) => n + ((4 - (n % 4)) % 4);
     const size = lit ? m.lit_corners * 12 + pad(m.lit_corners * 3) + m.lit_numbers * 4 : m.corners * 12 + m.numbers * 4;
     if (bin.byteLength !== size) throw new Error("the parts file does not match its motion");
@@ -455,6 +459,7 @@ void main(){
 export class Painter {
   constructor(machine, canvas) {
     const T = machine.THREE;
+    colours(T, "line");
     this.T = T;
     this.m = machine;
     this.r =new T.WebGLRenderer({ canvas, antialias: false, alpha: false });
@@ -502,6 +507,7 @@ export class Painter {
 
   // one view into a rect of the canvas, in CSS pixels from its top left; line and food are full line widths in CSS px
   view(key, camera, rect, { line, food, circle = false }) {
+    colours(this.T, "line");
     const { r, T } = this;
     const dpr = this.dpr;
     const w = Math.max(1, Math.round(rect.w * dpr)), h = Math.max(1, Math.round(rect.h * dpr));
@@ -622,6 +628,7 @@ void main(){
 export class Stage {
   constructor(machine, canvas, { exposure = 1, ao = 0.85, radius = 0.05 } = {}) {
     const T = machine.THREE;
+    colours(T, "lit");
     this.T = T;
     this.m = machine;
     const r = (this.r = new T.WebGLRenderer({ canvas, antialias: true, alpha: false }));
@@ -724,6 +731,7 @@ export class Stage {
 
   // one view into a rect of the canvas, in CSS pixels from its top left; a circle view paints the rect's corners cream
   view(camera, rect, key = "main", circle = false) {
+    colours(this.T, "lit");
     const { r } = this;
     const scene = this.m.scene;
     const s = this.set(key, Math.max(1, Math.round(rect.w)), Math.max(1, Math.round(rect.h)));
@@ -946,9 +954,25 @@ const READ_CSS = `
 .live-read.tight .rd-scale{left:auto;right:var(--pad);top:var(--pad)}
 .live-read.tight .rd-head{padding-bottom:0;border-bottom:0}
 .live-read.tight .rd-head span{display:none}
+.live-read .rd-drop{position:absolute;right:var(--pad);top:var(--pad);width:18.5em}
+.live-read .rd-size,.live-read .rd-card{box-sizing:border-box;padding:.85em 1.05em .9em;background:#FBF4ED;border-radius:14px;
+  box-shadow:0 0 0 1px #EEE0DE}
+.live-read .rd-size{visibility:hidden}
+.live-read .rd-card{position:absolute;left:0;top:0;width:100%;opacity:0;transform:translateY(-.75em);transition:opacity .3s,transform .3s}
+.live-read .rd-card.rd-on{opacity:1;transform:none}
+.live-read.still .rd-card{transition:none}
+.live-read .rd-lines{list-style:none;margin:0;padding:0}
+.live-read .rd-lines li,.live-read .rd-out{display:grid;grid-template-columns:1fr 4.2em 3.4em;gap:.4em;align-items:baseline;line-height:1.6}
+.live-read .rd-lines span,.live-read .rd-out span{white-space:nowrap}
+.live-read .rd-lines b,.live-read .rd-lines i,.live-read .rd-out b,.live-read .rd-out i{font:400 1em/1.6 var(--mono-f);font-style:normal;
+  text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-read .rd-lines .now b{color:#BA4618}
+.live-read .rd-out{margin-top:.35em;padding-top:.4em;border-top:1px solid #3A1515}
+.live-read .rd-out b,.live-read .rd-out i{color:#BA4618}
+.live-read.narrow .rd-drop{right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em));width:min(18.5em,calc(100% - 2 * var(--pad)))}
 @media print{.live-read{display:none}}`;
 
-function readings(box, mc) {
+function readings(box, mc, film = false) {
   const m = mc.m, tl = m.timeline;
   if (!document.getElementById("live-read-css")) {
     document.head.append(Object.assign(document.createElement("style"), { id: "live-read-css", textContent: READ_CSS }));
@@ -963,26 +987,9 @@ function readings(box, mc) {
     steps.append(li);
     return li;
   });
-  const scale = el("div", "rd-scale");
-  const head = el("p", "rd-head");
-  const clock = el("b");
-  head.append(el("span", "", "On the scale"), clock);
-  const rows = el("ol", "rd-rows");
   const names = m.scale.film_taco.map((k) => (m.stations.find((s) => s.key === k) || { name: k }).name.split(",")[0]);
-  const rowEls = names.map((nm) => {
-    const li = el("li"), g = el("b"), s = el("i");
-    li.append(el("span", "", nm), g, s);
-    rows.append(li);
-    return { li, g, s };
-  });
-  const total = el("p", "rd-total");
-  const sum = el("b");
-  total.append(el("span", "", "In the taco"), sum, el("i"));
-  scale.append(head, rows, total);
-  const weigh = el("div", "rd-weigh");
-  const reading = el("b");
-  weigh.append(el("i"), reading);
-  weigh.hidden = true;
+  // beside the steps, the scale and the reading under the cradle; in the film, the panel that drops in with each portion
+  const side = film ? dropPanel(el, m, names, root) : scalePanel(el, mc, names);
   const svg = (tag) => document.createElementNS("http://www.w3.org/2000/svg", tag);
   const lensSvg = svg("svg"), lensG = svg("g"), outline = svg("circle"), ringEl = svg("circle"), wire = svg("line");
   lensSvg.setAttribute("class", "rd-lens");
@@ -990,20 +997,16 @@ function readings(box, mc) {
   lensSvg.append(lensG);
   lensG.style.display = "none";
   let lensBox = null;
-  root.append(lensSvg, steps, scale, weigh);
+  root.append(lensSvg, steps, side.box, ...side.more);
   box.append(root);
   // in the box's own pixels, which a transform on the box, such as a page's slow zoom on a slide, does not change
   const rel = (e) => ({ x0: e.offsetLeft, y0: e.offsetTop, x1: e.offsetLeft + e.offsetWidth, y1: e.offsetTop + e.offsetHeight });
   // the readings' own boxes and the close view's, in CSS pixels from the box's top left, for a label to keep off
-  const blocks = () => [rel(steps), rel(scale)].concat(lensBox ? [lensBox] : []);
+  const blocks = () => [rel(steps), rel(side.box)].concat(lensBox ? [lensBox] : []);
 
-  const [c0, c1] = tl.clock;
-  const sec = (s) => `${Math.min(Math.max(s - c0, 0), c1 - c0).toFixed(1)} s`;
-  const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
-  const cell = new mc.THREE.Box3(), at = new mc.THREE.Vector3();
   return {
     blocks,
-    els: [steps, scale],
+    els: [steps, side.box],
     // the readings where they stand in this box, what frame() needs: a narrow box stacks the scale, its clock alone,
     // under the steps; a tight one, a phone's slide in the deck, puts the clock beside the step
     measure(w, tight = false) {
@@ -1012,7 +1015,7 @@ function readings(box, mc) {
       const st = rel(steps);
       if (w < 760) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
       const em = parseFloat(getComputedStyle(root).fontSize);
-      return { steps: st, scale: rel(scale), pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+      return { steps: st, scale: rel(side.box), pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
     },
     // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
     lens(c, ring) {
@@ -1034,6 +1037,42 @@ function readings(box, mc) {
         stepEls[j].classList.toggle("on", on);
         if (on) stepEls[j].style.setProperty("--u", Math.min(Math.max((t - a) / (b - a), 0), 1).toFixed(3));
       });
+      side.update(t, cam, w, h, blocks);
+    },
+  };
+}
+
+/* ---- the scale over the turnable model, as readings() has always drawn it: the clock for the whole taco, each
+   portion's grams and the second it settled, what is in the taco, and under the cradle the load cell's own reading */
+function scalePanel(el, mc, names) {
+  const m = mc.m, tl = m.timeline;
+  const scale = el("div", "rd-scale");
+  const head = el("p", "rd-head");
+  const clock = el("b");
+  head.append(el("span", "", "On the scale"), clock);
+  const rows = el("ol", "rd-rows");
+  const rowEls = names.map((nm) => {
+    const li = el("li"), g = el("b"), s = el("i");
+    li.append(el("span", "", nm), g, s);
+    rows.append(li);
+    return { li, g, s };
+  });
+  const total = el("p", "rd-total");
+  const sum = el("b");
+  total.append(el("span", "", "In the taco"), sum, el("i"));
+  scale.append(head, rows, total);
+  const weigh = el("div", "rd-weigh");
+  const reading = el("b");
+  weigh.append(el("i"), reading);
+  weigh.hidden = true;
+  const [c0, c1] = tl.clock;
+  const sec = (s) => `${Math.min(Math.max(s - c0, 0), c1 - c0).toFixed(1)} s`;
+  const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
+  const cell = new mc.THREE.Box3(), at = new mc.THREE.Vector3();
+  return {
+    box: scale,
+    more: [weigh],
+    update(t, cam, w, h, blocks) {
       const f = m.scale.frames[Math.min(Math.max(Math.round(t * m.fps), 0), m.frames - 1)];
       const stopped = t >= c1, started = t >= c0;
       set(clock, "textContent", `${f.clock.toFixed(1)} s`);
@@ -1071,6 +1110,68 @@ function readings(box, mc) {
   };
 }
 
+/* ---- the film's panel (Jesse, 4 Dec: "the counter is supposed to be times for each ingridiant ddrop", then "will look
+   better on a drop iin and out pannel in the page"). It drops in as a hopper starts, with the portion's name and its own
+   drop time counting up from nothing, and its grams once the portion is in the taco. It drops out as the cradle moves
+   on, held long enough after the landing for the grams to be read, and gone before the next hopper starts: a topping's
+   cradle moves on 0.15 s after it lands. At the taco out it drops in once more with all six and the taco's own time and
+   grams, and is gone before the film starts again. Every second and every gram is the time line's, taqueria_line.drop()
+   by way of the motion file. Its room is the scale's, kept clear in the layout at its fullest, so it never covers the
+   machine. Anyone who asks for less motion gets it in place, without the slide. */
+function dropPanel(el, m, names, root) {
+  const tl = m.timeline, [c0, c1] = tl.clock, grams = tl.drops.map(([k]) => m.scale.grams[k]);
+  const total = grams.reduce((a, b) => a + b, 0);
+  const HOLD = 0.7, CLEAR = 0.35;          // seconds: the grams on show at least; gone this long before the next drop
+  const spans = tl.drops.map(([, a, b, on], n) => {
+    const next = n + 1 < tl.drops.length ? tl.drops[n + 1][1] : c1;
+    return { a, b, out: Math.min(Math.max(on, b + HOLD), next - CLEAR) };
+  });
+  const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
+  const secs = (s) => `${s.toFixed(2)} s`;
+  const lines = () => {
+    const ol = el("ol", "rd-lines"), out = el("p", "rd-out"), os = el("b"), og = el("i");
+    const rows = names.map((nm) => {
+      const li = el("li"), s = el("b"), g = el("i");
+      li.append(el("span", "", nm), s, g);
+      ol.append(li);
+      return { li, s, g };
+    });
+    out.append(el("span", "", "Taco out"), os, og);
+    return { ol, out, rows, os, og };
+  };
+  // the panel at its fullest, unseen, which keeps the room; and the one that drops in and out over it
+  const box = el("div", "rd-drop"), size = el("div", "rd-size"), card = el("div", "rd-card"), full = lines(), live = lines();
+  full.rows.forEach((r, j) => { r.s.textContent = secs(spans[j].b - spans[j].a); r.g.textContent = `${grams[j]} g`; });
+  full.os.textContent = secs(c1 - c0);
+  full.og.textContent = `${total} g`;
+  size.append(full.ol, full.out);
+  card.append(live.ol, live.out);
+  box.append(size, card);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) root.classList.add("still");
+  return {
+    box,
+    more: [],
+    update(t) {
+      const n = spans.findIndex((s) => t >= s.a && t < s.out);
+      const now = t >= c1 && t < m.end + 0.9 ? "all" : n >= 0 ? n : null;
+      card.classList.toggle("rd-on", now !== null);
+      if (now === null) return;                      // the panel keeps its words while it drops out
+      live.rows.forEach((r, j) => {
+        const on = now === "all" || now === j;
+        set(r.li, "hidden", !on);
+        if (!on) return;
+        const { a, b } = spans[j], landed = t >= b;
+        set(r.li, "className", landed ? "" : "now");
+        set(r.s, "textContent", secs(Math.min(Math.max(t - a, 0), b - a)));
+        set(r.g, "textContent", landed ? `${grams[j]} g` : "");
+      });
+      set(live.out, "hidden", now !== "all");
+      set(live.os, "textContent", secs(c1 - c0));
+      set(live.og, "textContent", `${total} g`);
+    },
+  };
+}
+
 /* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It holds the
    whole machine in its box, with the film's close view on the taco beside it, plays the film's time line while it is
    on screen, turns when dragged, and names the hopper or the sleeve under the pointer or a tap; over it run the film's
@@ -1078,8 +1179,11 @@ function readings(box, mc) {
    any buttons, which the machine stays above. Anyone who asks for less motion gets it still, at the middle of the
    film. If the browser cannot draw it, the box keeps the picture it was given and the reason goes to the console: a
    page never shows a broken model.
-   Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look, keep }) */
-export async function mountLive(box, src, { look = "line", keep = [] } = {}) {
+   film: the film itself, in place of the film's mp4. It plays from the top each time it comes into view, the panel that
+   drops in with each portion stands where the scale was, and nothing turns it or names a part; held still, it stands
+   at the taco out with all six portions in its panel.
+   Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look, keep, film }) */
+export async function mountLive(box, src, { look = "line", keep = [], film = false } = {}) {
   const canvas = document.createElement("canvas");
   canvas.className = "live-canvas";
   canvas.setAttribute("aria-hidden", "true");
@@ -1099,14 +1203,17 @@ export async function mountLive(box, src, { look = "line", keep = [] } = {}) {
   tip.hidden = true;
   box.append(tip);
   // the steps, the scale and the reading under the cradle, where the data carries the time line
-  const rd = m.m.timeline && m.m.scale ? readings(box, m) : null;
+  // in the film, the panel that drops in with each portion in place of the scale, where the data carries the drops
+  const run = film && !!(m.m.timeline && m.m.timeline.drops);
+  const rd = m.m.timeline && m.m.scale ? readings(box, m, run) : null;
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cam = new T.OrthographicCamera(), near = new T.OrthographicCamera();
   const home = m.shot("main", 0);                              // the film's opening shot, the whole line
   const pts = bounds(m, look === "lit" ? paint : null);
   const turn = { yaw: 0, pitch: 0 };
-  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, geo = null, lay = null, ext = null, laid = "";
+  // held still, the film stands at the taco out with all six in its panel; the model at the middle of the film
+  let t = still ? (run ? m.m.timeline.clock[1] + 0.5 : m.m.end / 2) : 0, w = 0, h = 0, rect = null, geo = null, lay = null, ext = null, laid = "";
   let seen = false, raf = 0, last = 0, drag = null;
 
   function fit() {
@@ -1183,7 +1290,21 @@ export async function mountLive(box, src, { look = "line", keep = [] } = {}) {
   // close view sat under it.
   const sized = new ResizeObserver(() => { if (rect) { place(); draw(); } });
   for (const e of [...(rd ? rd.els : []), ...keep]) if (e) sized.observe(e);
-  new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { rootMargin: "10% 0px" }).observe(box);
+  // the film starts from the top each time it comes back into view
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !seen && run && !still) t = 0;
+    seen = e.isIntersecting;
+    if (seen) wake();
+  }, { rootMargin: "10% 0px" }).observe(box);
+
+  // to look at a moment: the page's tests and its stills
+  const seek = (s) => { t = s; draw(); };
+  // the film is watched, not handled: nothing turns it and nothing names a part under the pointer
+  if (run) {
+    canvas.style.cursor = "default";
+    if (fit()) draw();
+    return { machine: m, turn, seek, get t() { return t; } };
+  }
 
   // the hopper or the sleeve under a point in the box, and its label
   const caster = new T.Raycaster();
@@ -1241,5 +1362,5 @@ export async function mountLive(box, src, { look = "line", keep = [] } = {}) {
   canvas.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) tip.hidden = true; });
   canvas.addEventListener("dblclick", () => { turn.yaw = 0; turn.pitch = 0; if (still) draw(); });
   if (fit()) draw();
-  return { machine: m, turn, get t() { return t; } };
+  return { machine: m, turn, seek, get t() { return t; } };
 }
