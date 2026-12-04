@@ -646,6 +646,204 @@
   @media print{.cp-live canvas,.cp-hint,.cp-live .live-tip{display:none}.cp-live.is-live>img{visibility:visible}}
   .cp-open{color:inherit;text-decoration:underline;text-decoration-thickness:.06em;text-underline-offset:.12em}
   @media screen and (max-width:820px){ .cp-steps{grid-template-columns:1fr} }
+  /* The four sheets laid out for the screen (Jesse, 4 Dec 2026, of the ingredient sheet in two thirds of his window:
+     "how many times do i need to ask fo the pages to be full screen"). Each is page text and the sheet's own drawings
+     without their words, the factory page's parts in Comuna's version, so it fills the window at any shape. Sizes are
+     window pixels times --s, the deck's --u: a wide window gets wider rows, never type that runs off the bottom. The A4
+     picture stays in the slide for print only, so the PDF keeps the sheet. Inside a drawing's box, which is a size
+     container, every size is in em: --s holds container units, which would read that box instead of the slide. */
+  .cp-has-fs{--s:var(--u);--g:max(18px,calc(96*var(--s)));--top:max(14px,calc(40*var(--s)));--bot:max(80px,calc(90*var(--s)));
+             --t1:max(11px,calc(18*var(--s)));--t0:max(9.5px,calc(14*var(--s)));--gap:max(12px,calc(34*var(--s)));
+             --fh:calc(var(--t0)*3.6 + var(--gap));--ha:calc(100cqh - var(--top) - var(--bot) - var(--fh));--cw:calc(100cqw - 2*var(--g));
+             --fs-ink:#3A1515;--fs-rust:#BA4618;--fs-mute:rgba(58,21,21,.74);--fs-rule:#E9D7D1}
+  @container (max-aspect-ratio:13/10){ .cp-has-fs{--s:min(100cqw/1250,100cqh/1640)} }
+  .cp-has-fs>.plate{display:none}
+  .cp-fs{position:absolute;inset:0;z-index:1;display:grid;gap:var(--gap);padding:var(--top) var(--g) var(--bot);background:#FBF4ED;
+         color:var(--fs-ink);font-family:var(--display);font-size:var(--t1);line-height:1.3}
+  .cp-fs .fs-h{grid-area:h;font-weight:400;font-size:max(28px,calc(66*var(--s)));line-height:1;letter-spacing:-.03em}
+  .cp-fs .fs-open{font-family:var(--mono);font-size:.84em;letter-spacing:.01em;color:var(--fs-rust)}
+  .cp-fs .fs-foot{grid-area:foot;align-self:end;border-top:1px solid var(--fs-rule);padding-top:.6em;font-size:var(--t0);line-height:1.4;color:var(--fs-mute)}
+  @media screen{ .cp-has-fs .cp-get{left:var(--g);right:auto;bottom:28px} }
+
+  /* a drawing in a box its own shape, as large as its cell allows, with room kept round it for what it carries:
+     fs-nm the station names over it, fs-dh1 a dimension under it, fs-dv1 or fs-dv2 dimensions to its right */
+  .cp-fs .fs-v{container-type:size;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:flex-start;
+               font-size:var(--t0);--r:0em;--tp:0em;--bt:1.9em}
+  .cp-fs .fs-v:not(:has(figcaption)){--bt:.2em}
+  .cp-fs .fs-v.fs-nm{--tp:1.9em}
+  .cp-fs .fs-v.fs-dh1{--bt:4.5em}
+  .cp-fs .fs-v.fs-dv1{--r:3em}
+  .cp-fs .fs-v.fs-dv2{--r:5.6em}
+  .cp-fs .fs-art{position:relative;flex:none;margin-top:var(--tp);width:min(calc(100cqw - var(--r)),calc((100cqh - var(--tp) - var(--bt))*var(--ar)))}
+  .cp-fs .fs-art>img{display:block;width:100%;height:100%;max-width:none}
+  .cp-fs .fs-v figcaption{margin-top:.5em;font-family:var(--mono);line-height:1.3;letter-spacing:.04em;color:var(--fs-mute);white-space:nowrap}
+  .cp-fs .fs-dh1 figcaption{margin-top:3.1em}
+  .cp-fs .fs-names{position:absolute;left:0;right:0;bottom:100%;height:1.9em;font-family:var(--mono);font-weight:500;font-size:.92em;
+                   letter-spacing:.03em;color:var(--fs-rust)}
+  .cp-fs .fs-v.fs-nm .fs-names{font-size:min(.92em,2.1cqw,6cqh);letter-spacing:0}
+  .cp-fs .fs-names span{position:absolute;bottom:.4em;transform:translateX(-50%);line-height:1;white-space:nowrap}
+  .cp-fs .fs-dh{position:absolute;top:100%;height:2.6em;font-family:var(--mono);line-height:1}
+  .cp-fs .fs-dh i{position:absolute;left:0;right:0;top:1.1em;height:1px;background:var(--fs-ink)}
+  .cp-fs .fs-dv{position:absolute;left:calc(100% + .9em + var(--at)*2.5em);width:1.6em;font-family:var(--mono);line-height:1}
+  .cp-fs .fs-dv i{position:absolute;top:0;bottom:0;left:.8em;width:1px;background:var(--fs-ink)}
+  .cp-fs .fs-dh i::before,.cp-fs .fs-dh i::after{content:"";position:absolute;top:-.4em;width:1px;height:.8em;background:var(--fs-ink)}
+  .cp-fs .fs-dh i::before,.cp-fs .fs-dv i::before{left:0}
+  .cp-fs .fs-dh i::after{right:0}
+  .cp-fs .fs-dv i::before,.cp-fs .fs-dv i::after{content:"";position:absolute;left:-.4em;width:.8em;height:1px;background:var(--fs-ink)}
+  .cp-fs .fs-dv i::before{top:0}
+  .cp-fs .fs-dv i::after{bottom:0}
+  .cp-fs .fs-dh span{position:absolute;left:50%;top:1.1em;transform:translate(-50%,-50%);padding:0 .45em;background:#FBF4ED}
+  .cp-fs .fs-dv span{position:absolute;left:.8em;top:50%;transform:translate(-50%,-50%) rotate(-90deg);padding:0 .45em;background:#FBF4ED;white-space:nowrap}
+  .cp-fs .fs-arrow{position:absolute;inset:0;width:100%;height:100%;overflow:visible;fill:none;stroke:var(--fs-rust);stroke-width:1.5;pointer-events:none}
+  .cp-fs .fs-head{position:absolute;width:.6em;height:.6em;border-top:1.5px solid var(--fs-rust);border-right:1.5px solid var(--fs-rust);
+                  transform:translate(-100%,-50%) rotate(45deg);transform-origin:50% 50%}
+  .cp-fs .fs-dot{position:absolute;width:.5em;height:.5em;border-radius:50%;background:var(--fs-rust);transform:translate(-50%,-50%)}
+  .cp-fs .fs-lab{position:absolute;transform:translate(.6em,-50%);padding:0 .2em;font-family:var(--mono);font-size:.9em;letter-spacing:.06em;
+                 line-height:1;color:var(--fs-rust);background:#FBF4ED;white-space:nowrap}
+  .cp-fs .fs-lab.fs-under{transform:translate(-.2em,.25em)}
+
+  /* the spec sheets: the drawings in a column as wide as the height lets them be, the words and tables beside */
+  .fs-spec{grid-template-columns:var(--dw) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"draw text" "foot foot";
+           column-gap:calc(var(--gap)*1.6)}
+  .fs-spec .fs-draw{grid-area:draw;min-height:0;display:grid;row-gap:calc(var(--gap)*.5)}
+  .fs-spec .fs-pair{display:grid;column-gap:calc(var(--gap)*.5);min-height:0}
+  .fs-spec .fs-text{grid-area:text;min-width:0;min-height:0;display:flex;flex-direction:column;gap:calc(var(--gap)*.55)}
+  .fs-spec .fs-what{font-size:1.12em;line-height:1.32;max-width:44em}
+  .fs-spec .fs-tabs{min-height:0;columns:auto calc(var(--t1)*14);column-gap:calc(var(--gap)*.9);font-size:.9em}
+  .fs-spec .fs-tab{padding-bottom:calc(var(--t1)*.9)}
+  .fs-spec .fs-tab dl div{break-inside:avoid}
+  .fs-spec .fs-tab h3{break-after:avoid;padding-bottom:.45em;border-bottom:1px solid var(--fs-ink);font:500 var(--t0)/1.3 var(--mono);letter-spacing:.08em}
+  .fs-spec .fs-tab dl div{display:grid;grid-template-columns:minmax(5.6em,33%) minmax(0,1fr);gap:.8em;padding:.36em 0;border-bottom:1px solid var(--fs-rule)}
+  .fs-spec .fs-tab dt{color:var(--fs-mute)}
+  /* the taco machine: front and top at one scale and the full width, the end and the 3D view under them */
+  .fs-spec:not(.fs-cart){--aw:min(calc((var(--ha) - 14.1*var(--t0) - var(--gap))/.7686),calc(var(--cw)*.46 - 3*var(--t0)));
+                         --dw:calc(var(--aw) + 3*var(--t0))}
+  .fs-spec:not(.fs-cart) .fs-draw{grid-template-rows:calc(var(--aw)*.2976 + 6.4*var(--t0)) calc(var(--aw)*.1730 + 1.9*var(--t0)) minmax(0,1fr)}
+  .fs-spec:not(.fs-cart) .fs-pair{grid-template-columns:calc(var(--aw)*.1730) minmax(0,1fr)}
+  /* the end view's caption may wrap under a narrow end, so the end keeps room for two lines and the sums above carry it */
+  .fs-spec:not(.fs-cart) .fs-side{--bt:5.8em}
+  .fs-spec:not(.fs-cart) .fs-side figcaption{white-space:normal}
+  /* the coffee cart: front and side at one scale, the top under the front at the same scale, the 3D view beside it */
+  .fs-cart{--fw:min(calc((var(--ha) - 9.8*var(--t0) - var(--gap)/2)/1.2626),calc((var(--cw)*.43 - 8.6*var(--t0) - var(--gap)/2)/1.4614));
+           --dw:calc(var(--fw)*1.4614 + 8.6*var(--t0) + var(--gap)/2)}
+  .fs-cart .fs-draw{grid-template-rows:calc(var(--fw)*.7846 + 1.9*var(--t0)) minmax(0,1fr)}
+  .fs-cart .fs-p1{grid-template-columns:calc(var(--fw) + 5.6*var(--t0)) minmax(0,1fr)}
+  .fs-cart .fs-p2{grid-template-columns:calc(var(--fw) + 3*var(--t0)) minmax(0,1fr)}
+  .fs-cart .fs-top{--bt:6.4em}
+  .fs-cart .fs-top .fs-dh{top:calc(100% + 1.8em)}
+  .fs-cart .fs-top figcaption{margin-top:4.9em}
+
+  /* what goes in: the three tacos and the line over the table of hoppers */
+  .fs-ing{--dw:calc(var(--cw)*.44);grid-template-columns:minmax(0,var(--dw)) minmax(0,1fr);
+          grid-template-rows:auto min(calc(var(--dw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.27)) minmax(0,1fr) auto;
+          grid-template-areas:"h tacos" "draw notes" "table table" "foot foot";column-gap:calc(var(--gap)*1.6);row-gap:calc(var(--gap)*.75)}
+  .fs-ing .fs-h{align-self:end}
+  .fs-ing .fs-tacos{grid-area:tacos;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
+  .fs-ing .fs-taco h3{font-weight:400;font-size:1.25em;line-height:1.1;margin-bottom:.25em}
+  .fs-ing .fs-hop{margin-top:.35em;font-family:var(--mono);font-size:var(--t0);letter-spacing:.02em;color:var(--fs-mute)}
+  .fs-ing .fs-draw{grid-area:draw;min-height:0;display:grid}
+  .fs-ing .fs-notes{grid-area:notes;align-self:center;display:grid;gap:.55em;max-width:60em}
+  .fs-ing .fs-notes p:not(.fs-any){color:var(--fs-mute)}
+  .fs-ing .fs-table{grid-area:table;min-height:0}
+  .fs-ing table{width:100%;height:100%;border-collapse:collapse}
+  .fs-ing th{padding:0 1em .55em 0;border-bottom:1px solid var(--fs-ink);font:500 var(--t0)/1.2 var(--mono);letter-spacing:.06em;
+             text-transform:uppercase;text-align:left;vertical-align:bottom;white-space:nowrap;color:var(--fs-mute)}
+  .fs-ing thead tr{height:0}
+  .fs-ing td{padding:.16em 1em .16em 0;border-bottom:1px solid var(--fs-rule);white-space:nowrap;vertical-align:middle}
+  .fs-ing td:first-child{font:500 .92em/1 var(--mono);color:var(--fs-rust)}
+  .fs-ing tr.fs-kind td{border-top:1px solid var(--fs-ink)}
+  .fs-ing tbody tr:last-child td{border-bottom-color:var(--fs-ink)}
+
+  /* how it works: six steps, each its drawing with its parts numbered and the notes beside or under it */
+  .fs-how{grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"h facts" "steps steps" "foot foot";
+          column-gap:calc(var(--gap)*3)}
+  .fs-how .fs-facts{grid-area:facts;align-self:end;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--gap)}
+  .fs-how .fs-facts b{display:block;font-weight:400;font-size:calc(var(--t1)*2.1);line-height:1}
+  .fs-how .fs-facts span{display:block;margin-top:.45em;font:400 var(--t0)/1.3 var(--mono);color:var(--fs-mute)}
+  .fs-how .fs-facts .fs-open{font-size:1em}
+  .fs-how .fs-steps{grid-area:steps;min-height:0;display:grid;gap:calc(var(--gap)*.8) var(--gap);
+                    grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+  .fs-how .fs-step{min-width:0;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);grid-template-rows:auto minmax(0,1fr);
+                   grid-template-areas:"t t" "pic notes";gap:.6em calc(var(--gap)*.6);font-size:var(--t0);line-height:1.28}
+  .fs-how .fs-step h3{grid-area:t;display:flex;gap:.7em;align-items:baseline;padding-top:.45em;border-top:1px solid var(--fs-rule);
+                      font-weight:400;font-size:calc(var(--t1)*1.15);line-height:1.1}
+  .fs-how .fs-step h3 b{font:500 .62em/1 var(--mono);color:var(--fs-rust)}
+  .fs-how .fs-pic{grid-area:pic;container-type:size;min-height:0}
+  .fs-how .fs-pic .fs-art{width:min(100cqw,calc(100cqh*1568/2296));margin:0 auto}
+  .fs-how .fs-art svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .fs-how .fs-m,.fs-how .fs-step li b{display:grid;place-items:center;width:1.8em;height:1.8em;border-radius:50%;background:var(--fs-rust);
+                    color:#FBF4ED;font:500 .84em/1 var(--mono)}
+  .fs-how .fs-m{position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 0 .22em #FBF4ED}
+  .fs-how .fs-step ol{grid-area:notes;list-style:none;display:grid;align-content:center;gap:.55em}
+  .fs-how .fs-step li{display:grid;grid-template-columns:1.6em minmax(0,1fr);gap:.55em;align-items:start}
+
+  /* a window more than twice as wide as tall: the drawings bigger, the words beside them */
+  @container (min-aspect-ratio:21/10){
+    .fs-ing{--dw:calc(var(--cw)*.42);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+            grid-template-areas:"h table" "tacos table" "draw table" "notes table" "foot foot"}
+    .fs-ing .fs-h{align-self:start}
+    .fs-ing .fs-notes{align-self:start}
+    .fs-how .fs-steps{grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto}
+    .fs-how .fs-step{grid-row:span 3;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;grid-template-areas:"t" "pic" "notes"}
+    .fs-how .fs-step ol{align-content:start}
+  }
+  /* a window taller than it is wide: the headline, the drawings with the lead beside them, the tables across under them.
+     The tables keep the height they take at three columns, measured at 1024 and 768 wide: 27 lines of body type for the
+     taco machine and 33 for the cart, each with 4 spare. The drawings take what is left, and leave the lead 18 lines wide. */
+  @container (max-aspect-ratio:13/10){
+    .fs-spec{--hh:max(28px,calc(66*var(--s)));--band:calc(var(--ha) - var(--hh) - 2*var(--gap));
+             grid-template-columns:var(--dw) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;
+             grid-template-areas:"h h" "draw what" "tabs tabs" "foot foot"}
+    .fs-spec .fs-text{display:contents}
+    .fs-spec .fs-what{grid-area:what;align-self:start}
+    .fs-spec .fs-tabs{grid-area:tabs;columns:3}
+    .fs-spec:not(.fs-cart){--aw:min(calc(var(--cw) - 3*var(--t0) - 1.6*var(--gap) - 18*var(--t1)),
+                                     calc((var(--band) - 31*var(--t1) - 14.1*var(--t0) - var(--gap))/.7686))}
+    .fs-spec:not(.fs-cart) .fs-draw{height:calc(var(--aw)*.7686 + 14.1*var(--t0) + var(--gap))}
+    .fs-cart{--fw:min(calc((var(--cw) - 1.6*var(--gap) - 18*var(--t1) - 8.6*var(--t0) - var(--gap)/2)/1.4614),
+                      calc((var(--band) - 37*var(--t1) - 9.8*var(--t0) - var(--gap)/2)/1.2626))}
+    .fs-cart .fs-draw{height:calc(var(--fw)*1.2626 + 9.8*var(--t0) + var(--gap)/2)}
+    .fs-ing{--dw:var(--cw);grid-template-columns:minmax(0,1fr);
+            grid-template-rows:auto auto min(calc(var(--cw)*.2976 + 2.2*var(--t0)),calc(var(--ha)*.17)) auto minmax(0,1fr) auto;
+            grid-template-areas:"h" "tacos" "draw" "notes" "table" "foot"}
+    .fs-ing td{white-space:normal}
+    .fs-how{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"h" "facts" "steps" "foot"}
+    .fs-how .fs-steps{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  }
+  /* a phone: the deck scrolls, so the sheet runs down the page at the phone's width */
+  @media screen and (max-width:760px),screen and (max-height:440px){
+    .cp-has-fs{--g:22px;--t1:15px;--t0:12px;--gap:18px;--top:26px;--bot:24px}
+    .cp-fs{position:relative;inset:auto;display:flex;flex-direction:column}
+    .cp-fs .fs-h{font-size:32px}
+    .cp-fs .fs-v,.fs-how .fs-pic{container-type:inline-size}
+    .cp-fs .fs-art{width:min(calc(100cqw - var(--r)),calc(62svh*var(--ar)))}
+    .fs-spec .fs-text{order:-1}
+    .cp-fs .fs-v.fs-nm .fs-names{height:4.6em;font-size:.8em;letter-spacing:0}
+    .cp-fs .fs-v.fs-nm{--tp:3.8em}
+    .cp-fs .fs-names span:first-child{bottom:3.2em}
+    .cp-fs .fs-names span:nth-child(2){bottom:1.8em}
+    .fs-spec .fs-draw,.fs-spec .fs-pair{display:flex;flex-direction:column;gap:18px}
+    /* the end of the taco machine and the side of the cart stay at the scale of the front they are drawn beside */
+    .fs-spec:not(.fs-cart) .fs-pair{flex-direction:row;align-items:flex-start}
+    .fs-spec:not(.fs-cart) .fs-side{flex:none;width:calc(min(100% - 3*var(--t0),62svh*3.36)*.173)}
+    .fs-spec:not(.fs-cart) .fs-iso{flex:1 1 0;min-width:0}
+    .fs-cart .fs-side .fs-art{width:calc(min(100cqw - 5.6em,62svh*1.27451)*.4614)}
+    .fs-spec .fs-draw{height:auto!important}
+    .fs-spec .fs-tabs{columns:1}
+    .fs-ing .fs-h,.fs-ing .fs-notes{align-self:stretch}
+    .fs-ing .fs-tacos{grid-template-columns:1fr}
+    .fs-ing .fs-table{overflow-x:auto;margin-right:calc(-1*var(--g));padding-right:var(--g)}
+    .fs-ing table{min-width:880px;height:auto}
+    .fs-how .fs-facts{grid-template-columns:1fr 1fr}
+    .fs-how .fs-steps{display:flex;flex-direction:column;gap:28px}
+    .fs-how .fs-step{grid-template-columns:minmax(0,1fr);grid-template-areas:"t" "pic" "notes"}
+    .fs-how .fs-pic .fs-art{width:min(100cqw,64vw)}
+    .cp-has-fs .cp-get{position:static;display:inline-block;margin:0 22px}
+  }
+  @media print{
+    .cp-has-fs>.plate{display:block}
+    .cp-fs{display:none}
+  }
 </style>
 </head>
 <body>
@@ -743,8 +941,41 @@
 </section>
 
 <section class="stage" id="s7" aria-label="Slide 7. How it works">
-  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-how-it-works.jpg" width="3308" height="2339" alt="How it works: lay, press and fold, push, cut and weigh, the toppings, then the sauces and out"></div>
+    <div class="cp-fs fs-how">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="fs-ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10" fill="none" stroke="#BA4618" stroke-width="1.6"/></marker></defs></svg>
+      <h2 class="fs-h">Push, cut, weigh</h2>
+      <div class="fs-facts"><div><b>60 g</b><span><span class="fs-open">meat a taco, to confirm</span></span></div><div><b>9.6 mm</b><span>the plate pushes a taco</span></div><div><b>13</b><span>hoppers, all pushing down</span></div><div><b>177 °C</b><span>the press plates</span></div></div>
+      <div class="fs-steps">
+        <figure class="fs-step">
+          <h3><b>01</b>Lay</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-1-1568.webp" width="1568" height="2296" alt="Step 1, lay, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="784.0" y1="1064.0" x2="1008.0" y2="1064.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/></g></svg><span class="fs-m" style="left:68.112%;top:38.902%">1</span><span class="fs-m" style="left:43.929%;top:51.220%">2</span><span class="fs-m" style="left:83.393%;top:71.951%">3</span><span class="fs-m" style="left:29.286%;top:81.707%">4</span><span class="fs-m" style="left:80.357%;top:89.512%">5</span></div></div>
+          <ol><li><b>1</b><span>Vacuum head on a linear axis. It lifts the top tortilla and lays it flat on the plates.</span></li><li><b>2</b><span>Cool stack of 60 tortillas, 152 mm across.</span></li><li><b>3</b><span>Hot lower plates, split by a 16 mm slot.</span></li><li><b>4</b><span>A screw lifts the stack one tortilla at a time, so the top is always at the same height.</span></li><li><b>5</b><span>The cradle waits under the slot, a sleeve already in its V.</span></li></ol>
+        </figure><figure class="fs-step">
+          <h3><b>02</b>Press and fold</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-2-1568.webp" width="1568" height="2296" alt="Step 2, press and fold, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="481.6" y1="1148.0" x2="481.6" y2="1400.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/><line x1="571.2" y1="1694.6" x2="617.1" y2="1649.9" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="571.2" cy="1694.6" r="10" fill="#BA4618" stroke="none"/><line x1="476.0" y1="1787.3" x2="430.1" y2="1832.0" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="476.0" cy="1787.3" r="10" fill="#BA4618" stroke="none"/></g></svg><span class="fs-m" style="left:32.857%;top:14.634%">1</span><span class="fs-m" style="left:76.071%;top:34.146%">2</span><span class="fs-m" style="left:21.964%;top:68.049%">3</span><span class="fs-m" style="left:39.356%;top:71.860%">4</span><span class="fs-m" style="left:27.430%;top:79.791%">5</span><span class="fs-m" style="left:49.107%;top:87.561%">6</span></div></div>
+          <ol><li><b>1</b><span>The press closes the top plates on the tortilla at 177 °C.</span></li><li><b>2</b><span>A magazine of 100 nested sleeves. Two screws turn once and drop one into the empty cradle.</span></li><li><b>3</b><span>Then backs off 10 mm.</span></li><li><b>4</b><span>A 8 mm bar pushes the tortilla down through the slot.</span></li><li><b>5</b><span>It lands folded in the sleeve, in the 60° V.</span></li><li><b>6</b><span>A load cell in every cradle.</span></li></ol>
+        </figure><figure class="fs-step">
+          <h3><b>03</b>Push</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-3-1568.webp" width="1568" height="2296" alt="Step 3, push, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="798.0" y1="728.0" x2="798.0" y2="1008.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/><line x1="504.0" y1="792.6" x2="524.9" y2="736.9" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="504.0" cy="792.6" r="10" fill="#BA4618" stroke="none"/><line x1="448.0" y1="952.0" x2="413.2" y2="972.8" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="448.0" cy="952.0" r="10" fill="#BA4618" stroke="none"/><line x1="504.0" y1="1176.0" x2="517.9" y2="1210.9" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="504.0" cy="1176.0" r="10" fill="#BA4618" stroke="none"/></g></svg><span class="fs-m" style="left:44.643%;top:15.854%">1</span><span class="fs-m" style="left:33.476%;top:32.096%">2</span><span class="fs-m" style="left:26.351%;top:42.369%">3</span><span class="fs-m" style="left:33.030%;top:52.739%">4</span><span class="fs-m" style="left:42.857%;top:63.968%">5</span></div></div>
+          <ol><li><b>1</b><span>A servo on a screw drives the plate.</span></li><li><b>2</b><span>The plate pushes straight down: 9.6 mm is one taco.</span></li><li><b>3</b><span>Heated jacket. The meat stays at 60 °C or hotter.</span></li><li><b>4</b><span>About 30 tacos in a column, filled in the kitchen and dropped in.</span></li><li><b>5</b><span>The meat leaves the open foot as a strip 60 mm wide, the width of the taco.</span></li></ol>
+        </figure><figure class="fs-step">
+          <h3><b>04</b>Cut and weigh</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-4-1568.webp" width="1568" height="2296" alt="Step 4, cut and weigh, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="756.0" y1="1498.0" x2="756.0" y2="1736.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/><line x1="714.0" y1="1463.0" x2="772.8" y2="1414.3" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="714.0" cy="1463.0" r="10" fill="#BA4618" stroke="none"/><line x1="546.0" y1="1516.2" x2="477.4" y2="1506.6" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="546.0" cy="1516.2" r="10" fill="#BA4618" stroke="none"/><line x1="672.0" y1="1610.6" x2="681.8" y2="1668.9" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="672.0" cy="1610.6" r="10" fill="#BA4618" stroke="none"/></g></svg><span class="fs-m" style="left:49.289%;top:61.600%">1</span><span class="fs-m" style="left:30.445%;top:65.618%">2</span><span class="fs-m" style="left:43.481%;top:72.686%">3</span><span class="fs-m" style="left:50.893%;top:87.561%">4</span></div></div>
+          <ol><li><b>1</b><span>A blade closes across the foot from the back and cuts the strip off.</span></li><li><b>2</b><span>The blade's actuator sits behind the column, above the cradle.</span></li><li><b>3</b><span>Cut free, it falls on its own weight through 94 mm of air into the fold.</span></li><li><b>4</b><span>The cradle weighs it. If it is light, a short push tops it up.</span></li></ol>
+        </figure><figure class="fs-step">
+          <h3><b>05</b>Toppings</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-5-1568.webp" width="1568" height="2296" alt="Step 5, toppings, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="294.0" y1="1512.0" x2="294.0" y2="1736.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/><line x1="420.0" y1="1597.3" x2="418.8" y2="1578.4" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="420.0" cy="1597.3" r="10" fill="#BA4618" stroke="none"/><line x1="434.0" y1="1820.0" x2="435.2" y2="1838.9" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="434.0" cy="1820.0" r="10" fill="#BA4618" stroke="none"/></g></svg><span class="fs-m" style="left:94.643%;top:41.463%">1</span><span class="fs-m" style="left:26.710%;top:68.746%">2</span><span class="fs-m" style="left:27.754%;top:80.091%">3</span><span class="fs-m" style="left:45.536%;top:87.561%">4</span></div></div>
+          <ol><li><b>1</b><span>Seven toppings in chilled columns, 5 °C or colder.</span></li><li><b>2</b><span>Each is pushed down, cut off, and falls the same way.</span></li><li><b>3</b><span>The taco stops only under its own toppings.</span></li><li><b>4</b><span>Every portion is weighed as it lands.</span></li></ol>
+        </figure><figure class="fs-step">
+          <h3><b>06</b>Sauces and out</h3>
+          <div class="fs-pic"><div class="fs-art" style="aspect-ratio:1568/2296"><img src="../../img/deck/comuna/partner/sheets/how-step-6-1568.webp" width="1568" height="2296" alt="Step 6, sauces and out, drawn cut through the middle" loading="lazy" decoding="async"><svg viewBox="0 0 1568 2296" aria-hidden="true"><g stroke="#BA4618" stroke-width="2.5" fill="none"><line x1="302.4" y1="728.0" x2="302.4" y2="1008.0" marker-end="url(#fs-ah)" vector-effect="non-scaling-stroke"/><line x1="515.2" y1="1540.0" x2="583.6" y2="1473.5" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="515.2" cy="1540.0" r="10" fill="#BA4618" stroke="none"/><line x1="464.8" y1="1589.0" x2="396.4" y2="1655.5" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle cx="464.8" cy="1589.0" r="10" fill="#BA4618" stroke="none"/></g></svg><span class="fs-m" style="left:24.643%;top:36.315%">1</span><span class="fs-m" style="left:83.036%;top:37.805%">2</span><span class="fs-m" style="left:37.217%;top:64.178%">3</span><span class="fs-m" style="left:25.283%;top:72.102%">4</span><span class="fs-m" style="left:43.750%;top:87.561%">5</span></div></div>
+          <ol><li><b>1</b><span>The same plate, pushing straight down.</span></li><li><b>2</b><span>The three sauces go on last, from chilled cartridges.</span></li><li><b>3</b><span>A valve opens while it pushes and shuts clean.</span></li><li><b>4</b><span>Through a nozzle onto the toppings.</span></li><li><b>5</b><span>Then out in its sleeve, lifted by the lips at its ends. The cradle goes back for the next.</span></li></ol>
+        </figure>
+      </div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. The taqueria machine for 12 Creek St.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-how-it-works.pdf" download>How it works, PDF</a>
   </div></div>
 </section>
@@ -764,15 +995,39 @@
 </section>
 
 <section class="stage" id="s9" aria-label="Slide 9. The ingredient list">
-  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-ingredients.jpg" width="2339" height="1653" alt="The ingredient list: the machine from the front with its 13 hoppers numbered, the pulled pork, spicy beef and mushroom tacos as Comuna builds them, and for each hopper its food, how it is held, how it leaves, its portion and how many tacos a load makes"></div>
+    <div class="cp-fs fs-ing">
+      <h2 class="fs-h">What goes in</h2>
+      <div class="fs-tacos"><div class="fs-taco"><h3 data-copy="fact">Pulled pork taco</h3><p data-copy="fact">Pulled pork, pickled onion, green apple, coriander, guacamole, chipotle aioli</p><p class="fs-hop" data-copy="fact">Hoppers 1, 7, 9, 10, 11, 12</p></div><div class="fs-taco"><h3 data-copy="fact">Spicy beef taco</h3><p data-copy="fact">Spicy beef, pico de gallo, grated ricotta, guacamole, spicy salsa</p><p class="fs-hop" data-copy="fact">Hoppers 2, 6, 8, 11, 13</p></div><div class="fs-taco"><h3 data-copy="fact">Mushroom taco</h3><p data-copy="fact">Marinated mushroom, pico de gallo, guacamole, chipotle aioli</p><p class="fs-hop" data-copy="fact">Hoppers 3, 6, 11, 12</p></div></div>
+      <div class="fs-draw"><figure class="fs-v fs-front fs-nm" style="--ar:3.36000"><div class="fs-art" style="aspect-ratio:3612/1075"><img src="../../img/deck/comuna/partner/sheets/view-front-3612.webp" width="3612" height="1075" alt="The machine from the front: the tortilla station, the sleeve magazine, the 13 hoppers in a row and out, on one base plate" loading="lazy" decoding="async"><div class="fs-names" aria-hidden="true"><span style="left:10.728%">TORTILLA</span><span style="left:20.418%">SLEEVE</span><span style="left:26.301%">1</span><span style="left:32.184%">2</span><span style="left:38.068%">3</span><span style="left:43.951%">4</span><span style="left:49.142%">5</span><span style="left:54.333%">6</span><span style="left:59.524%">7</span><span style="left:64.715%">8</span><span style="left:69.906%">9</span><span style="left:75.097%">10</span><span style="left:80.288%">11</span><span style="left:84.787%">12</span><span style="left:89.286%">13</span><span style="left:95.861%">OUT</span></div></div></figure></div>
+      <div class="fs-notes"><p class="fs-any">Cheese and lettuce go on any taco: the chefs set which.</p><p>Portions and densities are our working figures until Comuna's chefs set them in the test kitchen. The push and the tacos a load follow from them. The line order is the build order: the filling, then the cold toppings, and the sauces last, on top.</p><p>The apple is cut into matchsticks, so a plate can push it. Chopped coriander and shredded lettuce leave the foot as a pressed clump. One vegan chipotle aioli goes on the pork and the mushroom, so the mushroom taco stays vegan.</p></div>
+      <div class="fs-table"><table><thead><tr><th>No</th><th>Ingredient</th><th>Hopper</th><th>Held</th><th>Leaves through</th><th>A taco</th><th>Push</th><th>kg/m³</th><th>A load</th><th>Goes on</th></tr></thead><tbody><tr><td>1</td><td class="fs-name">Pulled pork</td><td class="fs-val">Heated column</td><td class="fs-val">60 °C or hotter</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">60 g</td><td class="fs-num">9.6 mm</td><td class="fs-num">800</td><td class="fs-num">30 tacos</td><td class="fs-val">Pork</td></tr><tr><td>2</td><td class="fs-name">Spicy beef, slow-cooked wagyu</td><td class="fs-val">Heated column</td><td class="fs-val">60 °C or hotter</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">60 g</td><td class="fs-num">9.6 mm</td><td class="fs-num">800</td><td class="fs-num">30 tacos</td><td class="fs-val">Beef</td></tr><tr><td>3</td><td class="fs-name">Marinated mushroom</td><td class="fs-val">Heated column</td><td class="fs-val">60 °C or hotter</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">60 g</td><td class="fs-num">11.0 mm</td><td class="fs-num">700</td><td class="fs-num">27 tacos</td><td class="fs-val">Mushroom</td></tr><tr class="fs-kind"><td>4</td><td class="fs-name">Grated cheese</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">15 g</td><td class="fs-num">4.8 mm</td><td class="fs-num">400</td><td class="fs-num">61 tacos</td><td class="fs-val"><span class="fs-open">any taco, to confirm</span></td></tr><tr><td>5</td><td class="fs-name">Shredded lettuce</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">10 g</td><td class="fs-num">8.5 mm</td><td class="fs-num">150</td><td class="fs-num">34 tacos</td><td class="fs-val"><span class="fs-open">any taco, to confirm</span></td></tr><tr><td>6</td><td class="fs-name">Pico de gallo</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">20 g</td><td class="fs-num">3.7 mm</td><td class="fs-num">700</td><td class="fs-num">81 tacos</td><td class="fs-val">Beef, Mushroom</td></tr><tr><td>7</td><td class="fs-name">Pickled onion</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">10 g</td><td class="fs-num">2.1 mm</td><td class="fs-num">600</td><td class="fs-num">139 tacos</td><td class="fs-val">Pork</td></tr><tr><td>8</td><td class="fs-name">Grated ricotta</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">8 g</td><td class="fs-num">2.1 mm</td><td class="fs-num">500</td><td class="fs-num">145 tacos</td><td class="fs-val">Beef</td></tr><tr><td>9</td><td class="fs-name">Green apple, matchsticks</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">10 g</td><td class="fs-num">2.6 mm</td><td class="fs-num">500</td><td class="fs-num">116 tacos</td><td class="fs-val">Pork</td></tr><tr><td>10</td><td class="fs-name">Coriander, chopped</td><td class="fs-val">Chilled column</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Open foot, blade cuts</td><td class="fs-num">3 g</td><td class="fs-num">2.6 mm</td><td class="fs-num">150</td><td class="fs-num">116 tacos</td><td class="fs-val">Pork</td></tr><tr class="fs-kind"><td>11</td><td class="fs-name">Guacamole</td><td class="fs-val">Chilled cartridge</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Valve and nozzle</td><td class="fs-num">20 g</td><td class="fs-num">6.2 mm</td><td class="fs-num">1000</td><td class="fs-num">41 tacos</td><td class="fs-val">Pork, Beef, Mushroom</td></tr><tr><td>12</td><td class="fs-name">Chipotle aioli, vegan</td><td class="fs-val">Chilled cartridge</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Valve and nozzle</td><td class="fs-num">8 g</td><td class="fs-num">2.6 mm</td><td class="fs-num">950</td><td class="fs-num">98 tacos</td><td class="fs-val">Pork, Mushroom</td></tr><tr><td>13</td><td class="fs-name">Spicy salsa</td><td class="fs-val">Chilled cartridge</td><td class="fs-val">5 °C or colder</td><td class="fs-val">Valve and nozzle</td><td class="fs-num">10 g</td><td class="fs-num">3.1 mm</td><td class="fs-num">1000</td><td class="fs-num">82 tacos</td><td class="fs-val">Beef</td></tr></tbody></table></div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. The menu is Comuna's own, read 2 December; cheese and lettuce are added.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-ingredients.pdf" download>Ingredients, PDF</a>
   </div></div>
 </section>
 
 <section class="stage" id="s10" aria-label="Slide 10. The spec sheet, the taco machine">
-  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/taqueria-spec-sheet.jpg" width="2339" height="1653" alt="Spec sheet: the taco machine for Creek Street, front, top, end and 3D views of its 13 hoppers, with its sizes, stations, weighing, food, cleaning and services"></div>
+    <div class="cp-fs fs-spec">
+      <div class="fs-draw">
+        <figure class="fs-v fs-front fs-nm fs-dh1 fs-dv1" style="--ar:3.36000"><div class="fs-art" style="aspect-ratio:3612/1075"><img src="../../img/deck/comuna/partner/sheets/view-front-3612.webp" width="3612" height="1075" alt="The machine from the front: the tortilla station, the sleeve magazine, the 13 hoppers in a row and out, on one base plate" loading="lazy" decoding="async"><div class="fs-names" aria-hidden="true"><span style="left:10.728%">TORTILLA</span><span style="left:20.418%">SLEEVE</span><span style="left:26.301%">1</span><span style="left:32.184%">2</span><span style="left:38.068%">3</span><span style="left:43.951%">4</span><span style="left:49.142%">5</span><span style="left:54.333%">6</span><span style="left:59.524%">7</span><span style="left:64.715%">8</span><span style="left:69.906%">9</span><span style="left:75.097%">10</span><span style="left:80.288%">11</span><span style="left:84.787%">12</span><span style="left:89.286%">13</span><span style="left:95.861%">OUT</span></div><div class="fs-dh" data-copy="fact" style="left:1.384%;width:97.245%"><i></i><span>2810</span></div><div class="fs-dv" data-copy="fact" style="top:5.814%;height:91.279%;--at:0"><i></i><span>785</span></div></div><figcaption data-copy="nav">FRONT</figcaption></figure>
+        <figure class="fs-v fs-top fs-dv1" style="--ar:5.77920"><div class="fs-art" style="aspect-ratio:3612/625"><img src="../../img/deck/comuna/partner/sheets/view-top-3612.webp" width="3612" height="625" alt="The machine from above, the front edge at the bottom, the cradle on its two rails" loading="lazy" decoding="async"><svg class="fs-arrow" viewBox="0 0 3612 625" preserveAspectRatio="none" aria-hidden="true"><line x1="900.0" y1="531.2" x2="1500.0" y2="531.2" vector-effect="non-scaling-stroke"/></svg><i class="fs-head" style="left:41.528%;top:85.000%"></i><span class="fs-lab" data-copy="nav" style="left:41.528%;top:85.000%">CRADLE</span><div class="fs-dv" data-copy="fact" style="top:8.000%;height:84.000%;--at:0"><i></i><span>420</span></div></div><figcaption data-copy="nav">TOP, FRONT EDGE AT THE BOTTOM</figcaption></figure>
+        <div class="fs-pair">
+          <figure class="fs-v fs-side fs-dh1" style="--ar:0.58140"><div class="fs-art" style="aspect-ratio:625/1075"><img src="../../img/deck/comuna/partner/sheets/view-side-625.webp" width="625" height="1075" alt="The machine from its end, the out end" loading="lazy" decoding="async"><div class="fs-dh" data-copy="fact" style="left:8.000%;width:84.000%"><i></i><span>420</span></div></div><figcaption data-copy="nav">END, FROM OUT</figcaption></figure>
+          <figure class="fs-v fs-iso" style="--ar:2.10526"><div class="fs-art" style="aspect-ratio:2600/1235"><img src="../../img/deck/comuna/partner/sheets/view-iso-2600.webp" width="2600" height="1235" alt="The machine in 3D from the front, its 13 hoppers in a row on the base plate" loading="lazy" decoding="async"></div><figcaption data-copy="nav">3D</figcaption></figure>
+        </div>
+      </div>
+      <div class="fs-text">
+        <h2 class="fs-h">Taco machine</h2>
+        <p class="fs-what">A line 2810 mm long with no arm. Each taco is made in its own sleeve. It lays the tortilla, and each of its 13 hoppers pushes straight down: solids are cut off at the foot, sauces leave through a nozzle. One cradle carries the taco along two rails and weighs every portion that lands in it.</p>
+        <div class="fs-tabs"><div class="fs-tab"><h3 data-copy="nav">SIZE</h3><dl><div><dt>Line</dt><dd>2810 × 420 mm, on one base plate</dd></div><div><dt>Height</dt><dd>785 mm, base to the top of the drives</dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">STATIONS</h3><dl><div><dt>Tortilla</dt><dd>Cool stack of 60, vacuum head, hot plates at 177 °C, a bar folds it into the sleeve</dd></div><div><dt>Sleeve</dt><dd>100 nested in a magazine. Two screws drop one into the empty cradle</dd></div><div><dt>1 to 3 Hot</dt><dd>Pork, beef, mushroom. Heated column, plate pushes down, blade cuts</dd></div><div><dt>4 to 10 Cold</dt><dd>Cheese, lettuce, pico, onion, ricotta, apple, coriander. Chilled column, plate pushes down, blade cuts</dd></div><div><dt>11 to 13 Sauces</dt><dd>Guac, aioli, salsa, last. Chilled cartridge, plate pushes down, valve and nozzle</dd></div><div><dt>Out</dt><dd>In its sleeve, lifted by the lips at its ends <span class="fs-open">the mechanism, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">WEIGHING</h3><dl><div><dt>Cradle</dt><dd>One, on two rails, a 60° V 190 mm long</dd></div><div><dt>Load cell</dt><dd>In the cradle. Weighs every drop as it lands <span class="fs-open">resolution, to confirm</span></dd></div><div><dt>Meat</dt><dd>60 g a taco, a 9.6 mm push <span class="fs-open">to confirm</span></dd></div><div><dt>A column</dt><dd>30 tacos of meat a fill <span class="fs-open">at 800 kg/m³, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">FOOD AND CLEANING</h3><dl><div><dt>Hot</dt><dd>Heated jackets hold the meat at 60 °C or hotter</dd></div><div><dt>Cold</dt><dd>Chilled columns and cartridges at 5 °C or colder</dd></div><div><dt>Food contact</dt><dd>Stainless and food grade plastics <span class="fs-open">grades, to confirm</span></dd></div><div><dt>Cleaning</dt><dd>Every part that touches food lifts out to wash <span class="fs-open">to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">SERVICES</h3><dl><div><dt>Air</dt><dd>None, all electric <span class="fs-open">to confirm</span></dd></div><div><dt>Orders</dt><dd>From the till <span class="fs-open">which system, to confirm</span></dd></div></dl></div></div>
+      </div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, December 2026. Dimensions in millimetres, from the design behind the section film, not a survey of 12 Creek St.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
     <a class="cp-get" href="https://wonder.fish/robotics/comuna-partnership/files/comuna-taqueria-spec-sheet.pdf" download>Spec sheet, PDF</a>
   </div></div>
 </section>
@@ -849,8 +1104,20 @@
 </section>
 
 <section class="stage" id="s19" aria-label="Slide 19. The spec sheet, coffee">
-  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet" style="--ground:#FBF4ED">
+  <div class="slide"><div class="in full poster cm-poster cp-photo cp-sheet cp-has-fs" style="--ground:#FBF4ED">
     <div class="plate"><img src="../../img/deck/comuna/partner/spec-01-coffee-bench.jpg" width="2339" height="1653" alt="Spec sheet 01: the coffee bench, front, side and top views with its sizes, output and services"></div>
+    <div class="cp-fs fs-spec fs-cart">
+      <div class="fs-draw">
+        <div class="fs-pair fs-p1"><figure class="fs-v fs-front fs-dv2" style="--ar:1.27451"><div class="fs-art" style="aspect-ratio:2860/2244"><img src="../../img/deck/comuna/partner/sheets/coffee-front-2860.webp" width="2860" height="2244" alt="The coffee cart from the front, the guests&#x27; side: two robot arms either side of the coffee machine on the worktop, two cup towers" loading="lazy" decoding="async"><div class="fs-dv" data-copy="fact" style="top:50.000%;height:49.020%;--at:0"><i></i><span>1000</span></div><div class="fs-dv" data-copy="fact" style="top:6.863%;height:92.157%;--at:1"><i></i><span>1880</span></div></div><figcaption data-copy="nav">FRONT, FROM THE GUESTS</figcaption></figure><figure class="fs-v fs-side fs-dv1" style="--ar:0.58824"><div class="fs-art" style="aspect-ratio:1320/2244"><img src="../../img/deck/comuna/partner/sheets/coffee-side-1320.webp" width="1320" height="2244" alt="The coffee cart from the side" loading="lazy" decoding="async"><div class="fs-dv" data-copy="fact" style="top:15.686%;height:34.314%;--at:0"><i></i><span>700</span></div></div><figcaption data-copy="nav">SIDE</figcaption></figure></div>
+        <div class="fs-pair fs-p2"><figure class="fs-v fs-top fs-dh1 fs-dv1" style="--ar:2.24138"><div class="fs-art" style="aspect-ratio:2860/1276"><img src="../../img/deck/comuna/partner/sheets/coffee-top-2860.webp" width="2860" height="1276" alt="The coffee cart from above, the guests&#x27; edge at the bottom, the pickup spot at the right" loading="lazy" decoding="async"><svg class="fs-arrow" viewBox="0 0 2860 1276" preserveAspectRatio="none" aria-hidden="true"><line x1="2387.0" y1="1034.0" x2="2222.0" y2="1331.0" vector-effect="non-scaling-stroke"/></svg><i class="fs-dot" style="left:83.462%;top:81.034%"></i><span class="fs-lab fs-under" data-copy="nav" style="left:77.692%;top:104.310%">PICKUP</span><div class="fs-dh" data-copy="fact" style="left:3.846%;width:92.308%"><i></i><span>2400</span></div><div class="fs-dv" data-copy="fact" style="top:6.897%;height:86.207%;--at:0"><i></i><span>1000</span></div></div><figcaption data-copy="nav">TOP</figcaption></figure><figure class="fs-v fs-iso" style="--ar:0.96511"><div class="fs-art" style="aspect-ratio:2600/2694"><img src="../../img/deck/comuna/partner/sheets/coffee-iso-2600.webp" width="2600" height="2694" alt="The coffee cart in 3D" loading="lazy" decoding="async"></div><figcaption data-copy="nav">3D</figcaption></figure></div>
+      </div>
+      <div class="fs-text">
+        <h2 class="fs-h">Coffee cart</h2>
+        <p class="fs-what">Two robot arms and a bean-to-cup machine built into Comuna's own fluted cart. One arm puts a paper cup under the outlet, the other sets the coffee on a lit spot for the guest to take.</p>
+        <div class="fs-tabs"><div class="fs-tab"><h3 data-copy="nav">SIZE</h3><dl><div><dt>Cart</dt><dd>2400 × 1000 mm <span class="fs-open">measure on site, to confirm</span></dd></div><div><dt>Worktop</dt><dd>1000 mm <span class="fs-open">measure on site, to confirm</span></dd></div><div><dt>Housing</dt><dd>800 × 550 mm, 700 mm tall <span class="fs-open">sized to the machine, to confirm</span></dd></div><div><dt>Overall</dt><dd>1880 mm to the top of the hopper</dd></div><div><dt>Weight</dt><dd><span class="fs-open">kg, cart and robot, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">BASE</h3><dl><div><dt>The cart</dt><dd>Comuna's own: fluted body, timber top, posts and canopy stay <span class="fs-open">canopy height, to confirm</span></dd></div><div><dt>Moves on</dt><dd>Castors, as now</dd></div><div><dt>Site</dt><dd>Outside the glazing, past the lot line <span class="fs-open">landlord's OK, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">OUTPUT</h3><dl><div><dt>Cups an hour</dt><dd><span class="fs-open">timed test, to confirm</span></dd></div><div><dt>A latte</dt><dd>About a minute <span class="fs-open">timed test, to confirm</span></dd></div><div><dt>Cups a fill</dt><dd><span class="fs-open">cups the towers hold, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">ON THE WORKTOP</h3><dl><div><dt>Robot arms</dt><dd>2 · about 0.6 m reach <span class="fs-open">model, payload, to confirm</span></dd></div><div><dt>Tool</dt><dd>A flat fork with a C-ring that holds the paper cup under the rim</dd></div><div><dt>Coffee machine</dt><dd>Bean to cup, one outlet, in a terracotta housing with brass trim <span class="fs-open">make and model, to confirm</span></dd></div><div><dt>Cups</dt><dd>2 towers, paper <span class="fs-open">cup sizes, to confirm</span></dd></div><div><dt>Pickup</dt><dd>Lit spot on a drip grate at the guests' edge</dd></div><div><dt>Screen</dt><dd>On the housing <span class="fs-open">orders or status, to confirm</span></dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">IN THE CART</h3><dl><div><dt>Under the top</dt><dd>Milk fridge, water, waste, controller <span class="fs-open">layout, to confirm</span></dd></div><div><dt>Menu board</dt><dd>Comuna's own, where it is now</dd></div></dl></div><div class="fs-tab"><h3 data-copy="nav">SERVICES</h3><dl><div><dt>Power</dt><dd><span class="fs-open">volts, amps, phase, to confirm</span></dd></div><div><dt>Water</dt><dd><span class="fs-open">mains or tank, to confirm</span></dd></div><div><dt>Drain</dt><dd><span class="fs-open">grate waste: drain or tank, to confirm</span></dd></div><div><dt>Network</dt><dd><span class="fs-open">Wi-Fi or Ethernet, to confirm</span></dd></div></dl></div></div>
+      </div>
+      <footer class="fs-foot" data-copy="exact"><p>Concept for Comuna, November 2026. Dimensions in millimetres. The cart's sizes are estimates from photos and the venue plan, not a survey: measure on site.</p><p>This concept is ours until it is yours. Wonder Byte Technology Pty Ltd, ACN 649 247 156, trading as Wonder Robotics. The Comuna name and marks are yours.</p></footer>
+    </div>
     <a class="cp-get" href="/robotics/comuna/drawings/files/comuna-spec-01-coffee-cart.pdf" download>Spec sheet, PDF</a>
   </div></div>
 </section>
