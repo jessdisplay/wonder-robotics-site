@@ -1290,12 +1290,17 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   // close view sat under it.
   const sized = new ResizeObserver(() => { if (rect) { place(); draw(); } });
   for (const e of [...(rd ? rd.els : []), ...keep]) if (e) sized.observe(e);
-  // the film starts from the top each time it comes back into view
+  // only the model on screen runs: a quarter of it in the window, or of the window when it is taller. Both pages hold
+  // two models a slide apart, and a neighbour's edge always shows: the deck's next plate waits at 106%, 34 px into the
+  // window at 3440 by 1190. On 4 Dec, with any edge counting, both drew every frame on both pages, 35 to 42 fps on an M4.
+  // The film goes back to its first frame as it leaves, so it comes back in on it.
+  const share = Array.from({ length: 21 }, (_, i) => i / 20);
   new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !seen && run && !still) t = 0;
-    seen = e.isIntersecting;
+    const was = seen, room = Math.min(e.boundingClientRect.height, e.rootBounds ? e.rootBounds.height : innerHeight);
+    seen = e.isIntersecting && e.intersectionRect.height >= 0.25 * room;
+    if (was && !seen && run && !still) { t = 0; draw(); }
     if (seen) wake();
-  }, { rootMargin: "10% 0px" }).observe(box);
+  }, { threshold: share }).observe(box);
 
   // to look at a moment: the page's tests and its stills
   const seek = (s) => { t = s; draw(); };
