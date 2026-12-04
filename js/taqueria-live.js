@@ -1020,8 +1020,11 @@ function readings(box, mc, film = false) {
       root.classList.toggle("tight", tight);
       const st = rel(steps);
       if (w < 760) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
-      const em = parseFloat(getComputedStyle(root).fontSize);
-      return { steps: st, scale: rel(side.box), pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+      const em = parseFloat(getComputedStyle(root).fontSize), sc = rel(side.box);
+      // band: the foot of the readings as they stand through the film's drops, the steps and the panel counting one
+      // portion; only the drop panel has one
+      const band = side.row ? Math.max(st.y1, sc.y0 + side.row()) : Math.max(st.y1, sc.y1);
+      return { steps: st, scale: sc, band, pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
     },
     // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
     lens(c, ring) {
@@ -1157,6 +1160,11 @@ function dropPanel(el, m, names, root) {
   return {
     box,
     more: [],
+    // the panel's height while it counts one portion, which is all it shows until the taco is out
+    row() {
+      const li = full.rows[0].li;
+      return li.offsetTop + li.offsetHeight + parseFloat(getComputedStyle(size).paddingBottom);
+    },
     update(t) {
       const n = spans.findIndex((s) => t >= s.a && t < s.out);
       const now = t >= c1 && t < m.end + 0.9 ? "all" : n >= 0 ? n : null;
@@ -1176,6 +1184,18 @@ function dropPanel(el, m, names, root) {
       set(live.og, "textContent", `${total} g`);
     },
   };
+}
+
+/* ---- only the drawing on screen runs: a quarter of its box in the window, or of the window when the box is taller.
+   Both pages hold two models a slide apart, and a neighbour's edge always shows: the deck's next plate waits at 106%,
+   34 px into the window at 3440 by 1190. On 4 Dec, with any edge counting, both drew every frame on both pages, 35 to
+   42 fps on an M4. change(on) hears each time that turns. */
+function watch(box, change) {
+  const share = Array.from({ length: 21 }, (_, i) => i / 20);
+  new IntersectionObserver(([e]) => {
+    const room = Math.min(e.boundingClientRect.height, e.rootBounds ? e.rootBounds.height : innerHeight);
+    change(e.isIntersecting && e.intersectionRect.height >= 0.25 * room);
+  }, { threshold: share }).observe(box);
 }
 
 /* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It holds the
@@ -1296,17 +1316,13 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   // close view sat under it.
   const sized = new ResizeObserver(() => { if (rect) { place(); draw(); } });
   for (const e of [...(rd ? rd.els : []), ...keep]) if (e) sized.observe(e);
-  // only the model on screen runs: a quarter of it in the window, or of the window when it is taller. Both pages hold
-  // two models a slide apart, and a neighbour's edge always shows: the deck's next plate waits at 106%, 34 px into the
-  // window at 3440 by 1190. On 4 Dec, with any edge counting, both drew every frame on both pages, 35 to 42 fps on an M4.
-  // The film goes back to its first frame as it leaves, so it comes back in on it.
-  const share = Array.from({ length: 21 }, (_, i) => i / 20);
-  new IntersectionObserver(([e]) => {
-    const was = seen, room = Math.min(e.boundingClientRect.height, e.rootBounds ? e.rootBounds.height : innerHeight);
-    seen = e.isIntersecting && e.intersectionRect.height >= 0.25 * room;
+  // the film goes back to its first frame as it leaves, so it comes back in on it
+  watch(box, (on) => {
+    const was = seen;
+    seen = on;
     if (was && !seen && run && !still) { t = 0; draw(); }
     if (seen) wake();
-  }, { threshold: share }).observe(box);
+  });
 
   // to look at a moment: the page's tests and its stills
   const seek = (s) => { t = s; draw(); };
@@ -1374,4 +1390,172 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   canvas.addEventListener("dblclick", () => { turn.yaw = 0; turn.pitch = 0; if (still) draw(); });
   if (fit()) draw();
   return { machine: m, turn, seek, get t() { return t; } };
+}
+
+/* ---- the section film on a page (Jesse, 4 Dec: "Keep it moving"): the line cut through the middle, one taco across
+   it, drawn from taqueria-section.json at the window's own shape, as taqueria_film.py draws it. The camera keeps the
+   film's moves, wide, in on the tortilla, the meat and the onion, following the taco, then wide again, and each shot
+   holds its subject whole in the room the steps and the panel leave it, beside the panel or under it, whichever shows
+   it larger. The steps and the panel are the 3D film's own, on the same seconds and grams. It plays from the top each
+   time it comes into view; held still, it stands at the taco out with all six in its panel. If the data cannot be had
+   or the browser cannot draw, the box keeps the picture it was given and the reason goes to the console.
+   Use: mountSection(box, { motion, section }) */
+export async function mountSection(box, src) {
+  const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+  let m, sec;
+  try {
+    if (!ctx) throw new Error("no 2D canvas");
+    [m, sec] = await Promise.all([src.motion, src.section].map((u) => fetch(u).then((r) => {
+      if (!r.ok) throw new Error(`${u} ${r.status}`);
+      return r.json();
+    })));
+  } catch (e) {
+    console.warn("the section film will not draw here, so the picture stays", e);
+    return null;
+  }
+  canvas.className = "live-canvas";
+  canvas.setAttribute("aria-hidden", "true");
+  canvas.style.cursor = "default";
+  box.append(canvas);
+  box.classList.add("is-live");
+  const rd = readings(box, { m }, true);
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp = (v, a, b) => Math.min(Math.max(v, a), b), mix = (a, b, u) => a + (b - a) * u, smooth = (u) => u * u * (3 - 2 * u);
+  const last = sec.frames.length - 1;
+  let t = still ? m.timeline.clock[1] + 0.5 : 0, w = 0, h = 0, dpr = 1, geo = null, shown = "", seen = false, raf = 0, then = 0;
+
+  function fit() {
+    w = box.clientWidth; h = box.clientHeight;
+    if (!w || !h) return false;
+    dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8e6 / (w * h)));
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    place();
+    return true;
+  }
+  // the readings as they stand; a short narrow box puts the clock beside the step, as the 3D film does
+  function place() {
+    geo = rd.measure(w);
+    geo.floor = h - geo.pad;
+    if (geo.narrow && geo.floor - Math.max(geo.steps.y1, geo.scale.y1) - geo.gap < 0.4 * (w - 2 * geo.pad)) Object.assign(geo, rd.measure(w, true));
+    shown = "";
+  }
+  // the film plays under the readings' band and never behind it (the peer, 4 Dec, from Jesse's "the timer cuts the
+  // machine off"): the band is cream, and the line fades into it over its edge, so a hopper's top leaving the picture
+  // there reads as the frame. On a phone the band holds the stacked readings whole.
+  function under() {
+    const { gap, em, steps, scale, band, narrow } = geo, fade = Math.round(Math.max(gap, em));
+    const edge = narrow ? Math.max(steps.y1, scale.y1) : band;
+    return { edge, top: edge + fade };
+  }
+  // a shot's subject, in metres, as large as it fits whole under the band: across the full width for the close views,
+  // since the panel counting one portion sits in the band; the wide view keeps the panel's column clear for the six
+  // lines it ends on, or sits under the panel whole. Where that would show cream past an end of the line, the shot
+  // slides along the line, as far as its subject stays whole: at 3440 by 1190 the tortilla, centred, left a third of
+  // the window empty before the line began
+  function view(S, wide) {
+    const { pad, gap, steps, scale, floor, narrow } = geo, ways = [], [L0, , L1] = sec.subjects.wide, { top } = under();
+    if (narrow) ways.push([pad, top, w - pad, floor]);
+    else if (wide) ways.push([pad, top, scale.x0 - gap, floor], [pad, Math.max(top, steps.y1 + gap, scale.y1 + gap), w - pad, floor]);
+    else ways.push([pad, top, w - pad, floor]);
+    let best = null;
+    for (const [x0, y0, x1, y1] of ways) {
+      if (x1 - x0 < 40 || y1 - y0 < 40) continue;
+      const s = Math.min((x1 - x0) / (S[2] - S[0]), (y1 - y0) / (S[3] - S[1]));
+      if (best && s <= best.s) continue;
+      const wx = (S[0] + S[2]) / 2, X = (x) => (x0 + x1) / 2 + (x - wx) * s;
+      let sx = (x0 + x1) / 2;
+      if (X(L0) > x0 && X(L1) > x1) sx -= Math.min(X(L0) - x0, X(S[0]) - x0);
+      else if (X(L1) < x1 && X(L0) < x0) sx += Math.min(x1 - X(L1), x1 - X(S[2]));
+      best = { s, wx, wz: (S[1] + S[3]) / 2, sx, sy: (y0 + y1) / 2 };
+    }
+    return best || { s: Math.min(w / (S[2] - S[0]), h / (S[3] - S[1])), wx: (S[0] + S[2]) / 2, wz: (S[1] + S[3]) / 2, sx: w / 2, sy: h / 2 };
+  }
+  function subject(name, i) {
+    const S = sec.subjects[name];
+    if (name !== "follow") return S;
+    const x = clamp(sec.cradle.x[i], ...sec.cradle.keep);
+    return [x + S[0], S[1], x + S[2], S[3]];
+  }
+  // taqueria_film.camera(): held between keys of one shot, eased between two, the zoom eased on a log scale
+  function camera(i) {
+    const K = sec.shots, at = i / sec.fps;
+    let k = 0;
+    for (let j = 0; j < K.length; j += 1) if (at >= K[j][0]) k = j;
+    const a = view(subject(K[k][1], i), K[k][1] === "wide");
+    if (k === K.length - 1) return a;
+    const b = view(subject(K[k + 1][1], i), K[k + 1][1] === "wide"), u = K[k][1] === K[k + 1][1] ? 0 : smooth(clamp((at - K[k][0]) / (K[k + 1][0] - K[k][0]), 0, 1));
+    return { s: Math.exp(mix(Math.log(a.s), Math.log(b.s), u)), wx: mix(a.wx, b.wx, u), wz: mix(a.wz, b.wz, u), sx: mix(a.sx, b.sx, u), sy: mix(a.sy, b.sy, u) };
+  }
+  // one frame of the film: its shapes in order, a line as wide as the film's at 1920 across, scaled with the window
+  function paint(i) {
+    const v = camera(i), k = clamp(w / 1920, 0.75, 1.8), col = sec.colours;
+    const X = (x) => v.sx + (x - v.wx) * v.s, Y = (z) => v.sy - (z - v.wz) * v.s;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = sec.ground;
+    ctx.fillRect(0, 0, w, h);
+    const runs = sec.frames[i];
+    for (let r = 0; r < runs.length; r += 2) {
+      for (let j = runs[r]; j < runs[r] + runs[r + 1]; j += 1) {
+        const op = sec.ops[j], [kind, fill, stroke, width, dashed] = op;
+        ctx.beginPath();
+        if (kind === 2) ctx.arc(X(op[5]), Y(op[6]), op[7] * v.s, 0, 2 * Math.PI);
+        else {
+          ctx.moveTo(X(op[5]), Y(op[6]));
+          for (let q = 7; q < op.length; q += 2) ctx.lineTo(X(op[q]), Y(op[q + 1]));
+          if (kind === 0) ctx.closePath();
+        }
+        ctx.setLineDash(dashed ? [5 * k, 4 * k] : []);
+        if (kind === 3 || kind === 4) {
+          // a tortilla, its own thickness with an edge; a sleeve's board, drawn thicker than life with an edge
+          const inner = kind === 3 ? sec.tortilla_t * v.s : width * k, edge = inner + (kind === 3 ? width : 2.4) * k;
+          ctx.lineJoin = "round"; ctx.lineCap = kind === 3 ? "round" : "butt";
+          ctx.strokeStyle = col[stroke]; ctx.lineWidth = edge; ctx.stroke();
+          ctx.strokeStyle = col[fill]; ctx.lineWidth = inner; ctx.stroke();
+          continue;
+        }
+        ctx.lineJoin = "miter"; ctx.lineCap = "butt";
+        if (fill >= 0) { ctx.fillStyle = col[fill]; ctx.fill(); }
+        if (stroke >= 0) { ctx.strokeStyle = col[stroke]; ctx.lineWidth = width * k; ctx.stroke(); }
+      }
+    }
+    // the band: cream down to its edge, then the line fading in to where the shots begin
+    const { edge, top } = under(), fade = ctx.createLinearGradient(0, edge, 0, top);
+    fade.addColorStop(0, sec.ground);
+    fade.addColorStop(1, `${sec.ground}00`);
+    ctx.setLineDash([]);
+    ctx.fillStyle = sec.ground;
+    ctx.fillRect(0, 0, w, edge);
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, edge, w, top - edge);
+  }
+  // the picture moves as one at the film's own frames; the panel counts on the clock
+  function draw() {
+    if (!geo) return;
+    const i = Math.min(Math.round(t * sec.fps), last), key = `${i} ${w} ${h}`;
+    if (key !== shown) { paint(i); shown = key; }
+    rd.update(t);
+  }
+  function tick(now) {
+    raf = 0;
+    if (!seen) return;
+    const dt = then ? Math.min((now - then) / 1000, 0.1) : 0;
+    then = now;
+    if (!still) t = (t + dt) % (m.end + 1.5);                     // a breath at the end before the next taco
+    draw();
+    if (!still) raf = requestAnimationFrame(tick);
+  }
+  const wake = () => { if (seen && !raf) { then = 0; raf = requestAnimationFrame(tick); } };
+  new ResizeObserver(() => { if (fit()) draw(); }).observe(box);
+  // the readings change size when their type arrives, which can be after fonts.ready
+  const sized = new ResizeObserver(() => { if (geo) { place(); draw(); } });
+  for (const e of rd.els) sized.observe(e);
+  watch(box, (on) => {
+    const was = seen;
+    seen = on;
+    if (was && !seen && !still) { t = 0; draw(); }
+    if (seen) wake();
+  });
+  if (fit()) draw();
+  // to look at a moment: the page's tests and the pack's recording
+  return { m, seek: (s) => { t = s; draw(); }, get t() { return t; } };
 }
