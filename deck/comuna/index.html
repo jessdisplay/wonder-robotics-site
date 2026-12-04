@@ -555,10 +555,13 @@
     --iw:max(100cqw, 100cqh * var(--ar));width:var(--iw);height:calc(var(--iw) / var(--ar));
     left:clamp(100cqw - var(--iw), 50cqw - var(--cx) * var(--iw), 0px);
     top:clamp(100cqh - var(--iw) / var(--ar), 50cqh - var(--cy) * var(--iw) / var(--ar), 0px)}
+  /* cm-flip: the big photo on the right, as slides.py builds a board with flip, for the CASA board */
+  .cm-board.cm-flip .grid{grid-template-columns:minmax(0,1fr) calc(200% / 3 - var(--bd) / 2)}
+  .cm-board.cm-flip .grid>div:first-child{grid-column:2}
   @container (max-aspect-ratio:7/5){
-    .cm-board .grid{--bd:calc(100cqw * 12 / 1080);grid-template-columns:repeat(2,minmax(0,1fr));
+    .cm-board .grid,.cm-board.cm-flip .grid{--bd:calc(100cqw * 12 / 1080);grid-template-columns:repeat(2,minmax(0,1fr));
                     grid-template-rows:calc(200% / 3 - var(--bd) / 2) minmax(0,1fr)}
-    .cm-board .grid>div:first-child{grid-row:auto;grid-column:1 / 3}
+    .cm-board .grid>div:first-child,.cm-board.cm-flip .grid>div:first-child{grid-row:auto;grid-column:1 / 3}
   }
   /* a film page: their player, 16:9, as large as the screen allows, centred on its own ground (it is Makr Shakr's film,
      embedded from their own channel, never re-hosted) */
@@ -750,8 +753,12 @@
 </section>
 
 <section class="stage" id="s9" aria-label="Slide 9. CASA, all night">
-  <div class="slide"><div class="in full poster cm-poster cm-ext" style="--ground:#3A1515;--ar:1.7778;--kw:1.1729;--Ar:2.0852;--cx:.5737;--cy:.5;--ty:50%">
-    <div class="plate"><img src="../../img/deck/comuna/art/wide/11-casa-situ.jpg" width="2252" height="1080" alt="Concept: CASA at night from the footpath, TACOS ALL NIGHT in cream neon, the taco line behind the glass, people eating at the window ledge; beside it, the arm mid-scoop behind the glass, and a rider at locker 5"></div>
+  <div class="slide"><div class="in full poster cm-poster cm-board cm-flip" style="--ground:#FBF4ED">
+    <div class="plate"><div class="grid">
+    <div style="--ar:1.768;--cx:.4;--cy:.5"><img src="../../img/deck/comuna/art/board/casa-street.jpg" width="2560" height="1448" alt="Concept: CASA at night from the footpath, TACOS ALL NIGHT in cream neon, the taco line behind the glass, people eating at the window ledge"></div>
+    <div style="--ar:1.5066;--cx:.42;--cy:.5"><img src="../../img/deck/comuna/art/board/casa-ledge.jpg" width="1600" height="1062" alt="Concept: a taco at the window ledge, the arm mid-scoop behind the glass"></div>
+    <div style="--ar:1.5066;--cx:.485;--cy:.5"><img src="../../img/deck/comuna/art/board/casa-pickup.jpg" width="1600" height="1062" alt="Concept: a rider at locker 5"></div>
+    </div></div>
   </div></div>
 </section>
 
