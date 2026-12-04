@@ -5,7 +5,8 @@
    Serve this repo's root, then: node tools/taqueria-still.mjs <Chrome debugging port> <this page's URL> <out.png>
    ?blank=1 paints the sleeves plain board, as the factory brief shows them; ?print=1 lays the sleeve print on them;
    ?fill= the share of the width the machine takes, 0.84 unless given; ?t= the film's second, 0 unless given.
-   4 Dec 2026: the factory brief's still is ?blank=1&fill=0.9, saved as img/deck/comuna/partner/taqueria-live-blank.jpg */
+   4 Dec 2026: the factory brief's still is ?blank=1&fill=0.9, saved as img/deck/comuna/partner/taqueria-live-blank.jpg;
+   the proposal's is ?print=1, saved as img/deck/comuna/partner/taqueria-live.jpg, both as JPEG at 85. */
 import { loadMachine, Stage, aimCamera } from "../js/taqueria-live.js";
 const q = new URLSearchParams(location.search), L = "../img/deck/comuna/partner/live/";
 const src = { three: "../vendor/three/three.module.min.js", motion: `${L}taqueria-motion.json`, lit: `${L}taqueria-lit.bin`,

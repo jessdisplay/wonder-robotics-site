@@ -62,6 +62,17 @@ const FINISH = [
   [/^(flange|post|arm|head_beam|head_carriage|mag_lift)/, "cream"],
   [/^linecell/, "aluminium"],
   [/^stack/, "tortilla"],
+  // the out stage (4 Dec): the lift and the check station's kit in steel, the camera's head cocoa, the order in its fibre
+  // tray and kraft bag, the heated doors and the bag window warm; the counter and the bank cream, its band terracotta
+  [/^out_(mast|carriage|printer|campost|bagger)/, "steel"],
+  [/^out_camhead/, "cocoa"],
+  [/^out_band/, "terracotta"],
+  [/^out_tray/, "fibre"],
+  [/^out_lid/, "lid"],
+  [/^out_label/, "board"],
+  [/^out_bag$/, "kraft"],
+  [/^out_(door|window)/, "glow"],
+  [/^tortilla_b/, "tortilla"],
 ];
 const SURFACE = {
   steel: { color: "#E2E0DC", metalness: 1, roughness: 0.24 },
@@ -72,6 +83,10 @@ const SURFACE = {
   cream: { color: "#FBF4ED", metalness: 0, roughness: 0.6 },
   tortilla: { color: "#E6CF9C", metalness: 0, roughness: 0.85 },
   board: { color: "#FBF4ED", metalness: 0, roughness: 0.85 },
+  fibre: { color: "#E7D8C2", metalness: 0, roughness: 0.9 },
+  lid: { color: "#D9C3A3", metalness: 0, roughness: 0.88 },
+  kraft: { color: "#C9A27A", metalness: 0, roughness: 0.85 },
+  glow: { color: "#F6E3B8", metalness: 0, roughness: 0.55 },
 };
 
 /* the nest of sleeves from the side: each lip's cocoa edge a pitch apart, and between them the next sleeve's print, rose
@@ -177,7 +192,7 @@ class Machine {
         g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
         mats = mats.map(() => print);
       }
-      const plain = blank && /^(sleeve_|nest_)/.test(name);
+      const plain = blank && /^(sleeve_|nest_|out_band)/.test(name);
       if (plain) mats = mats.map(() => (lit ? surfaces.board : (this.board ||= new THREE.MeshBasicMaterial({ color: m.cream, side: THREE.DoubleSide }))));
       if (lit && p.stripes && !plain) {
         // up the nest a lip a pitch; across, the column for the way the face looks: wall, end, or a lip's top
@@ -279,6 +294,9 @@ class Machine {
     const { tracks } = this.m;
     const { f0, f1, u, fn } = this.at(t);
     const mix = (a, b) => a + (b - a) * u;
+    const qa = (this.qa ||= new THREE.Quaternion()), qb = (this.qb ||= new THREE.Quaternion());
+    // the film holds the out stage back until the taco is out (held: that second); the model shows it all the time
+    const held = t < (this.held ?? -Infinity);
     for (const { p, mesh, plain } of this.parts) {
       if (p.loc !== undefined) {
         const a = tracks[p.loc][f0], b = tracks[p.loc][f1];
@@ -288,7 +306,11 @@ class Machine {
         const a = tracks[p.scl][f0], b = tracks[p.scl][f1];
         mesh.scale.set(mix(a[0], b[0]), mix(a[2], b[2]), mix(a[1], b[1]));
       }
-      if (p.vis !== undefined) mesh.visible = !!tracks[p.vis][fn];
+      if (p.rot !== undefined) {                               // a door on its hinge: Blender's w x y z, turned to y up
+        const a = tracks[p.rot][f0], b = tracks[p.rot][f1];
+        mesh.quaternion.slerpQuaternions(qa.set(a[1], a[3], -a[2], a[0]), qb.set(b[1], b[3], -b[2], b[0]), u);
+      }
+      if (p.vis !== undefined || p.out) mesh.visible = (p.vis !== undefined ? !!tracks[p.vis][fn] : !!p.vis0) && !(p.out && held);
       if (p.mat !== undefined && this.look !== "lit" && !plain) mesh.material[0] = this.mats[tracks[p.mat][fn]];
     }
     this.bendTortilla(f0, f1, u);
@@ -523,6 +545,10 @@ export class Painter {
     const pass = (mat, target) => { this.quad.material = mat; r.setRenderTarget(target); r.render(this.flat, this.qcam); };
     this.edge.uniforms.tId.value = s.id.texture; this.edge.uniforms.tDepth.value = s.id.depthTexture;
     this.edge.uniforms.px.value.copy(px); this.edge.uniforms.near.value = camera.near; this.edge.uniforms.far.value = camera.far;
+    // a face at a slant steps in depth from pixel to pixel by its slope times a pixel's size, so a step is a line only
+    // when no flat face could make it: the end faces, 73 degrees off the line of sight, step 4.5 pixels' worth across a
+    // diagonal. 4 Dec: the whole front at 1512 wide, 6 mm a pixel, filled its end faces in cocoa at a fixed 20 mm.
+    this.edge.uniforms.zThr.value = Math.max(0.02, 6 * (camera.right - camera.left) / w);
     pass(this.edge, s.e);
     const hm = line * dpr / 2, hf = food * dpr / 2;
     const reach = Math.min(REACH, Math.ceil(Math.max(hm, hf)) + 1);
@@ -778,19 +804,19 @@ export function lineWidths(machine, view, shown) {
   return { line: lp.machine * k, food: (view === "main" ? lp.food_main : lp.food_close) * k };
 }
 
-/* ---- a camera on a shot, looking along the film's line of sight unless it has been turned: yaw about the upright and
-   pitch, in radians, added to the film's */
-export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch: 0 }) {
-  const [x, z, width] = shot;
+/* ---- a camera on a shot, looking along the film's line of sight, or the one given, unless it has been turned: yaw about
+   the upright and pitch, in radians, added to the film's */
+export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch: 0 }, sight = machine.m.look) {
+  const [x, z, width, y = machine.m.cy] = shot;                // a point, so any side can aim at it
   const m = machine.m;
-  let [lx, ly, lz] = m.look;
+  let [lx, ly, lz] = sight;
   if (turn.yaw || turn.pitch) {
     const r = Math.hypot(lx, ly), yaw = Math.atan2(ly, lx) + turn.yaw;
     const pitch = Math.min(Math.max(Math.atan2(lz, r) + turn.pitch, -0.2), 1.45);
     lx = Math.cos(pitch) * Math.cos(yaw); ly = Math.cos(pitch) * Math.sin(yaw); lz = Math.sin(pitch);
   }
   const look = new T.Vector3(...B(lx, ly, lz)).normalize();
-  const centre = new T.Vector3(...B(x, m.cy, z));
+  const centre = new T.Vector3(...B(x, y, z));
   const f = look.clone().negate();
   const hint = Math.abs(f.y) < 0.9 ? new T.Vector3(0, 1, 0) : new T.Vector3(0, 0, -1);
   const right = f.clone().cross(hint).normalize();
@@ -849,11 +875,12 @@ export function frame({ w, h, pad, gap, em, steps, scale, floor, aspect, narrow 
 }
 
 /* ---- what the camera can see of the machine: every part's box at five moments of the film, so the taco's run is
-   inside it, and on the lit stage where each of those corners throws its shadow on the floor. A flat list of x, y, z. */
-function bounds(mc, stage) {
+   inside it, and on the lit stage where each of those corners throws its shadow on the floor. A flat list of x, y, z.
+   times: other moments, for one part of the film alone */
+function bounds(mc, stage, times = [0, 0.25, 0.5, 0.75, 1].map((f) => mc.m.end * f)) {
   const T = mc.THREE, b = new T.Box3(), pts = [];
-  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-    mc.pose(mc.m.end * f);
+  for (const t of times) {
+    mc.pose(t);
     mc.scene.updateMatrixWorld(true);
     for (const { mesh } of mc.parts) {
       if (!mesh.visible) continue;
@@ -978,7 +1005,7 @@ const READ_CSS = `
 .live-read.narrow .rd-drop{right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em));width:min(18.5em,calc(100% - 2 * var(--pad)))}
 @media print{.live-read{display:none}}`;
 
-function readings(box, mc, film = false) {
+function readings(box, mc, film = false, line = false) {
   const m = mc.m, tl = m.timeline;
   if (!document.getElementById("live-read-css")) {
     document.head.append(Object.assign(document.createElement("style"), { id: "live-read-css", textContent: READ_CSS }));
@@ -993,9 +1020,24 @@ function readings(box, mc, film = false) {
     steps.append(li);
     return li;
   });
+  // the steps in pages (Jesse, 4 Dec, the out stage: "both missing in the 3d animations"): the line's own six, then
+  // from the taco out to the driver's door, so the bar never holds eleven at once. line: the line's six alone, for the
+  // section film, which ends at the taco out
+  const cut = tl.cut ?? Infinity, all = tl.steps.map((_, j) => j);
+  const pages = [all.filter((j) => tl.steps[j][2] <= cut + 1e-6)];
+  if (!line && pages[0].length < all.length) pages.push(all.filter((j) => j >= pages[0].length - 1));
+  let shown = -1;
+  const page = (t) => {
+    const k = pages.length > 1 && t >= cut ? 1 : 0;
+    if (k === shown) return false;
+    shown = k;
+    stepEls.forEach((li, j) => { li.hidden = !pages[k].includes(j); });
+    return true;
+  };
+  page(0);
   const names = m.scale.film_taco.map((k) => (m.stations.find((s) => s.key === k) || { name: k }).name.split(",")[0]);
   // beside the steps, the scale and the reading under the cradle; in the film, the panel that drops in with each portion
-  const side = film ? dropPanel(el, m, names, root) : scalePanel(el, mc, names);
+  const side = film ? dropPanel(el, m, names, root, pages.length > 1) : scalePanel(el, mc, names);
   const svg = (tag) => document.createElementNS("http://www.w3.org/2000/svg", tag);
   const lensSvg = svg("svg"), lensG = svg("g"), outline = svg("circle"), ringEl = svg("circle"), wire = svg("line");
   lensSvg.setAttribute("class", "rd-lens");
@@ -1020,10 +1062,13 @@ function readings(box, mc, film = false) {
       root.classList.toggle("tight", tight);
       const st = rel(steps);
       if (w < 760) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
-      const em = parseFloat(getComputedStyle(root).fontSize), sc = rel(side.box);
+      // the out stage's page has no panel, so its room goes to the machine and the circle (4 Dec: on a phone the whole
+      // front stood 120 px wide under 250 px of empty room)
+      const bare = film && shown === 1, em = parseFloat(getComputedStyle(root).fontSize);
+      const sc = bare ? { x0: w - st.x0, y0: st.y0, x1: w - st.x0, y1: st.y0 } : rel(side.box);
       // band: the foot of the readings as they stand through the film's drops, the steps and the panel counting one
       // portion; only the drop panel has one
-      const band = side.row ? Math.max(st.y1, sc.y0 + side.row()) : Math.max(st.y1, sc.y1);
+      const band = bare ? st.y1 : side.row ? Math.max(st.y1, sc.y0 + side.row()) : Math.max(st.y1, sc.y1);
       return { steps: st, scale: sc, band, pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
     },
     // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
@@ -1039,8 +1084,10 @@ function readings(box, mc, film = false) {
       at(wire, { x1: ring.x + dx / n * ring.r, y1: ring.y + dy / n * ring.r, x2: c.x - dx / n * c.d / 2, y2: c.y - dy / n * c.d / 2, "stroke-width": fine });
       wire.style.display = n > ring.r + c.d / 2 ? "" : "none";
     },
+    // the page of steps for a moment; true when it turns, so the caller measures the band again
+    page,
     update(t, cam, w, h) {
-      const last = tl.steps.length - 1;
+      const ours = pages[Math.max(shown, 0)], last = ours[ours.length - 1];
       tl.steps.forEach(([, a, b], j) => {
         const on = (a <= t && t < b) || (j === last && t >= b);
         stepEls[j].classList.toggle("on", on);
@@ -1127,8 +1174,11 @@ function scalePanel(el, mc, names) {
    grams, and is gone before the film starts again. Every second and every gram is the time line's, taqueria_line.drop()
    by way of the motion file. Its room is the scale's, kept clear in the layout at its fullest, so it never covers the
    machine. Anyone who asks for less motion gets it in place, without the slide. */
-function dropPanel(el, m, names, root) {
-  const tl = m.timeline, [c0, c1] = tl.clock, grams = tl.drops.map(([k]) => m.scale.grams[k]);
+function dropPanel(el, m, names, root, out = false) {
+  const tl = m.timeline, [c0, c1] = tl.clock, grams = tl.drops.map(([k]) => m.scale.grams[k]), lineEnd = tl.cut ?? m.end;
+  // the six and the total stand until 0.9 s after the line's end, where the film ends there; where it goes on to the
+  // out stage they leave at the cut, with the line
+  const gone = out ? lineEnd : lineEnd + 0.9;
   const total = grams.reduce((a, b) => a + b, 0);
   const HOLD = 0.7, CLEAR = 0.35;          // seconds: the grams on show at least; gone this long before the next drop
   const spans = tl.drops.map(([, a, b, on], n) => {
@@ -1167,7 +1217,7 @@ function dropPanel(el, m, names, root) {
     },
     update(t) {
       const n = spans.findIndex((s) => t >= s.a && t < s.out);
-      const now = t >= c1 && t < m.end + 0.9 ? "all" : n >= 0 ? n : null;
+      const now = t >= c1 && t < gone ? "all" : n >= 0 ? n : null;
       card.classList.toggle("rd-on", now !== null);
       if (now === null) return;                      // the panel keeps its words while it drops out
       live.rows.forEach((r, j) => {
@@ -1236,7 +1286,13 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cam = new T.OrthographicCamera(), near = new T.OrthographicCamera();
   const home = m.shot("main", 0);                              // the film's opening shot, the whole line
-  const pts = bounds(m, look === "lit" ? paint : null);
+  // the film holds the line alone until the taco is out, then cuts to the whole front, the line on its counter and the
+  // out stage to the driver's door (the builder and Jesse, 4 Dec): two framings, each held whole, and a hard cut between.
+  // The turnable model shows the whole front all the time.
+  const cut = run && m.m.timeline.cut, st = look === "lit" ? paint : null;
+  if (cut) m.held = cut;
+  const pts = cut ? [bounds(m, st, [0, 0.25, 0.5, 0.75, 0.999].map((f) => f * cut)),
+    bounds(m, st, [0, 0.25, 0.5, 0.75, 1].map((f) => cut + f * (m.m.end - cut)))] : [bounds(m, st)];
   const turn = { yaw: 0, pitch: 0 };
   // held still, the film stands at the taco out with all six in its panel; the model at the middle of the film
   let t = still ? (run ? m.m.timeline.clock[1] + 0.5 : m.m.end / 2) : 0, w = 0, h = 0, rect = null, geo = null, lay = null, ext = null, laid = "";
@@ -1275,10 +1331,12 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
     // the whole machine, as turned, in the space frame() gives it; laid out again only when the box, its size on the
     // screen or the turn changes
     const v = box.getBoundingClientRect();
-    if (`${v.width} ${v.height}` !== seenAs) place();
-    aimCamera(T, cam, m, home, 1, turn);
-    const turned = `${turn.yaw} ${turn.pitch}`;
-    if (turned !== laid) { ext = spread(pts, cam); laid = turned; lay = null; }
+    if (`${v.width} ${v.height}` !== seenAs || (rd && rd.page(t))) place();
+    // from the cut the film looks at the out stage from the tortilla end, as the drawing's section does
+    const part = cut && t >= cut ? 1 : 0, turned = `${turn.yaw} ${turn.pitch} ${part}`;
+    const sight = part && m.m.timeline.outLook || m.m.look;
+    aimCamera(T, cam, m, home, 1, turn, sight);
+    if (turned !== laid) { ext = spread(pts[part], cam); laid = turned; lay = null; }
     if (!lay) lay = rd ? frame({ w, h, ...geo, aspect: (ext.x1 - ext.x0) / (ext.y1 - ext.y0) })
       : { main: { x: geo.pad, y: geo.pad, w: w - 2 * geo.pad, h: geo.floor - geo.pad }, close: null };
     const R = lay.main, k = Math.max((ext.x1 - ext.x0) / R.w, (ext.y1 - ext.y0) / R.h);     // metres a CSS pixel
@@ -1291,10 +1349,10 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
     const c = lay.close;
     if (c) {
       const shot = m.shot("close", t), r = { x: c.x - c.d / 2, y: c.y - c.d / 2, w: c.d, h: c.d };
-      aimCamera(T, near, m, shot, 1, turn);
+      aimCamera(T, near, m, shot, 1, turn, sight);
       if (look === "lit") paint.view(near, r, "close", true);
       else paint.view("close", near, r, { ...lineWidths(m, "close", c.d), circle: true });
-      const p = new T.Vector3(...B(shot[0], m.m.cy, shot[1])).project(cam);
+      const p = new T.Vector3(...B(shot[0], shot[3] ?? m.m.cy, shot[1])).project(cam);
       rd.lens(c, { x: (p.x + 1) / 2 * w, y: (1 - p.y) / 2 * h, r: shot[2] / 2 / k });
     } else if (rd) rd.lens(null);
     if (rd) rd.update(t, cam, w, h);
@@ -1418,7 +1476,8 @@ export async function mountSection(box, src) {
   canvas.style.cursor = "default";
   box.append(canvas);
   box.classList.add("is-live");
-  const rd = readings(box, { m }, true);
+  const rd = readings(box, { m }, true, true);
+  const end = m.timeline.cut ?? m.end;                           // the section film ends at the taco out, its own end
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.min(Math.max(v, a), b), mix = (a, b, u) => a + (b - a) * u, smooth = (u) => u * u * (3 - 2 * u);
   const last = sec.frames.length - 1;
@@ -1540,7 +1599,7 @@ export async function mountSection(box, src) {
     if (!seen) return;
     const dt = then ? Math.min((now - then) / 1000, 0.1) : 0;
     then = now;
-    if (!still) t = (t + dt) % (m.end + 1.5);                     // a breath at the end before the next taco
+    if (!still) t = (t + dt) % (end + 1.5);                       // a breath at the end before the next taco
     draw();
     if (!still) raf = requestAnimationFrame(tick);
   }
