@@ -39,7 +39,8 @@ export async function loadMachine(src) {
     await Promise.all(["wall", "end"].map((k) => loader.loadAsync(`${src.print}sleeve-${k}.jpg`).then(
       (t) => { prints[k] = t; }, () => console.warn(`no print for the sleeve's ${k}; it shows in its own colour`))));
   }
-  return new Machine(motion, bin, look, src.blank ? {} : food, src.blank ? {} : prints, !!src.blank);
+  // blank: the sleeves in plain board, no print on them; the food stays, since it names nobody
+  return new Machine(motion, bin, look, food, src.blank ? {} : prints, !!src.blank);
 }
 
 const WET = /^(guac|aioli|salsa|onion|pico)$/;          // foods with a sheen; the rest are matte

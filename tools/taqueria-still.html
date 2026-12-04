@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:#FBF4ED">
+<canvas id="c" style="width:1920px;height:1080px;display:block"></canvas>
+<script type="module">
+/* A still of the lit taco machine, 3840 by 2160: the film's opening shot, the whole machine and its shadow, centred.
+   Serve this repo's root, then: node tools/taqueria-still.mjs <Chrome debugging port> <this page's URL> <out.png>
+   ?blank=1 paints the sleeves plain board, as the factory brief shows them; ?print=1 lays the sleeve print on them;
+   ?fill= the share of the width the machine takes, 0.84 unless given; ?t= the film's second, 0 unless given.
+   4 Dec 2026: the factory brief's still is ?blank=1&fill=0.9, saved as img/deck/comuna/partner/taqueria-live-blank.jpg */
+import { loadMachine, Stage, aimCamera } from "../js/taqueria-live.js";
+const q = new URLSearchParams(location.search), L = "../img/deck/comuna/partner/live/";
+const src = { three: "../vendor/three/three.module.min.js", motion: `${L}taqueria-motion.json`, lit: `${L}taqueria-lit.bin`,
+  food: `${L}food/`, look: "lit", blank: q.get("blank") === "1" };
+if (q.get("print") === "1") src.print = `${L}print/`;
+try {
+  const m = await loadMachine(src), T = m.THREE, canvas = document.getElementById("c");
+  const st = new Stage(m, canvas), W = 1920, H = 1080, fill = +(q.get("fill") || 0.84), t = +(q.get("t") || 0);
+  st.size(W, H, 2);
+  const b = new T.Box3(), pts = [];
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    m.pose(m.m.end * f); m.scene.updateMatrixWorld(true);
+    for (const { mesh } of m.parts) { if (!mesh.visible) continue; b.setFromObject(mesh); if (b.isEmpty()) continue;
+      for (let i = 0; i < 8; i++) pts.push(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z); }
+  }
+  const d = st.key.target.position.clone().sub(st.key.position).normalize(), floor = st.box.min.y;
+  for (let i = 0, n = pts.length; i < n; i += 3) { const s = (floor - pts[i + 1]) / d.y; pts.push(pts[i] + d.x * s, floor, pts[i + 2] + d.z * s); }
+  m.pose(t); m.scene.updateMatrixWorld(true);
+  const cam = new T.OrthographicCamera();
+  aimCamera(T, cam, m, m.shot("main", 0), 1);
+  const e = cam.matrixWorldInverse.elements; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for (let i = 0; i < pts.length; i += 3) { const [x, y, z] = [pts[i], pts[i + 1], pts[i + 2]];
+    const u = e[0] * x + e[4] * y + e[8] * z + e[12], v = e[1] * x + e[5] * y + e[9] * z + e[13];
+    x0 = Math.min(x0, u); x1 = Math.max(x1, u); y0 = Math.min(y0, v); y1 = Math.max(y1, v); }
+  const k = Math.max((x1 - x0) / (fill * W), (y1 - y0) / (0.8 * H)), ux = (x0 + x1) / 2, uy = (y0 + y1) / 2;
+  cam.left = ux - W / 2 * k; cam.right = ux + W / 2 * k; cam.top = uy + H / 2 * k; cam.bottom = uy - H / 2 * k;
+  cam.updateProjectionMatrix();
+  st.view(cam, { x: 0, y: 0, w: W, h: H });
+  window.__png = canvas.toDataURL("image/png");
+} catch (err) { window.__png = "ERR " + err.message; }
+</script></body></html>
