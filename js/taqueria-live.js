@@ -218,6 +218,13 @@ class Machine {
       for (const { name, p, mesh } of this.parts) if (p.station === i && HOPPER_BODY.test(name)) box.expandByObject(mesh);
       return { ...s, i, box: box.expandByScalar(0.004) };
     }).filter((h) => !h.box.isEmpty());
+    // the sleeves a pointer finds: the magazine's nest and its feed, which barely move, and the one sleeve that drops and
+    // rides the cradle, found wherever it is when asked
+    this.stack = new THREE.Box3();
+    for (const { name, mesh } of this.parts) if (/^(nest_|feed_)/.test(name)) this.stack.expandByObject(mesh);
+    this.stack.expandByScalar(0.004);
+    this.sleeve = this.parts.filter(({ name }) => /^sleeve_/.test(name)).map(({ mesh }) => mesh);
+    this.cell = this.parts.find(({ name }) => name === "linecell");
   }
 
   // the hopper a ray meets first, or null
@@ -231,6 +238,27 @@ class Machine {
       }
     }
     return best;
+  }
+
+  // what a ray meets first, a hopper or a sleeve, as the words its label shows, or null
+  labelOn(ray) {
+    let best = null, near = Infinity;
+    const hit = new THREE.Vector3();
+    const meet = (box, words) => {
+      if (box.isEmpty() || !ray.intersectBox(box, hit)) return;
+      const d = hit.distanceTo(ray.origin);
+      if (d < near) { near = d; best = words; }
+    };
+    const taco = filmTaco(this.m);
+    for (const h of this.hoppers) meet(h.box, () => hopperLabel(h, taco));
+    const sl = this.m.timeline && this.m.timeline.sleeve;
+    if (sl) {
+      meet(this.stack, () => sleeveLabel("stack", sl));
+      const box = new THREE.Box3();
+      for (const mesh of this.sleeve) if (mesh.visible) box.expandByObject(mesh);
+      meet(box.expandByScalar(0.004), () => sleeveLabel("cradle", sl));
+    }
+    return best && best();
   }
 
   // the film's frames as a time line: positions between two frames are mixed, what shows and its colour are not
@@ -755,14 +783,188 @@ export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch:
   cam.updateMatrixWorld();
 }
 
-/* ---- what a hopper's label says: its food, the portion a taco takes, how it is held, from the ingredient sheet */
-export function hopperLabel(h) {
-  return [h.name, `${h.g} g a taco`, `Held at ${h.held}`];
+/* ---- what a hopper's label says: its food, the portion a taco takes, how it is held, from the ingredient sheet; then,
+   once the data carries the time line, the second on the clock the film's taco had that portion weighed, or that the
+   film's taco passes it by (Jesse, 4 Dec: "time tooltips") */
+export function hopperLabel(h, taco) {
+  const words = [h.name, `${h.g} g a taco`, `Held at ${h.held}`];
+  if (h.weighed === undefined) return words;
+  return [...words, h.weighed === null ? `Not on the ${taco} taco` : `Weighed at ${h.weighed.toFixed(1)} s`];
+}
+
+/* ---- the sleeves' labels (Jesse, 4 Dec: "need the packaging"): the magazine, how many it holds and why it costs a taco
+   no time; the sleeve in the cradle, its board, and that the scale is zeroed with it in place, so it weighs only food.
+   Every figure is taqueria_line.py's. */
+export function sleeveLabel(which, s) {
+  return which === "stack"
+    ? ["Sleeves", `${s.n} in the magazine`, "No time added: it drops during the press"]
+    : ["Sleeve", "One taco a sleeve", `${s.g} g of ${s.gsm} gsm board`, "Tared on the scale as it lands"];
+}
+
+// the film's taco by its filling, as a reader says it: "pulled pork"
+function filmTaco(m) {
+  const key = m.scale && m.scale.film_taco[0];
+  const s = (m.stations || []).find((st) => st.key === key);
+  return s ? s.name.toLowerCase() : "";
+}
+
+/* ---- the readings over the model (Jesse, 4 Dec: "need the packaging and time tooltips and weigh faller please so its
+   obvious how it works"), in the 3D film's own words and colours so the film and the model read the same: the six steps
+   with the one playing marked and filling; the scale, with the clock for the whole taco, each portion's grams and the
+   second it settled, and what is in the taco; and under the cradle the load cell's own reading, counting up as each
+   portion lands, from the first portion until the taco is out. The films show a portion's weight only until the cradle
+   moves on, a fraction of a second for a topping; this one stays with the cradle, so every landing can be seen. */
+const READ_CSS = `
+.live-read{position:absolute;inset:0;z-index:1;pointer-events:none;--pad:var(--gut,clamp(16px,2.4vw,48px));
+  font-size:clamp(16px,1.05vw,30px);line-height:1.3;color:#3A1515;--mono-f:var(--mono,ui-monospace,Menlo,monospace)}
+.live-read p{margin:0}
+.live-read [hidden]{display:none!important}
+.live-read .rd-steps{position:absolute;left:var(--pad);top:var(--pad);display:flex;flex-wrap:wrap;gap:.4em 1.4em;
+  list-style:none;margin:0;padding:.7em 1.05em .55em;max-width:calc(100% - 2 * var(--pad) - 20em);box-sizing:border-box;
+  background:#FBF4ED;border-radius:14px;box-shadow:0 0 0 1px #EEE0DE}
+.live-read .rd-steps li{position:relative;color:#8A6A62;white-space:nowrap;font-size:1.15em;padding-bottom:.35em}
+.live-read .rd-steps b{font:500 max(16px,.72em)/1 var(--mono-f);letter-spacing:.04em;margin-right:.5em}
+.live-read .rd-steps .on{color:#3A1515}
+.live-read .rd-steps .on b{color:#BA4618}
+.live-read .rd-steps .on::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--u,0) * 100%);background:#BA4618}
+.live-read .rd-scale{position:absolute;right:var(--pad);top:var(--pad);width:18.5em;box-sizing:border-box;padding:.85em 1.05em .9em;
+  background:#FBF4ED;border-radius:14px;box-shadow:0 0 0 1px #EEE0DE}
+.live-read .rd-head{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding-bottom:.5em;border-bottom:1px solid #3A1515}
+.live-read .rd-head span{font:500 max(16px,.75em)/1 var(--mono-f);letter-spacing:.08em;text-transform:uppercase;color:#8A6A62;white-space:nowrap}
+.live-read .rd-head b{font:500 1.8em/1 var(--mono-f);font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-read .rd-rows span,.live-read .rd-total span{white-space:nowrap}
+.live-read .rd-rows{list-style:none;margin:.45em 0 0;padding:0}
+.live-read .rd-rows li,.live-read .rd-total{display:grid;grid-template-columns:1fr 3.4em 3.6em;gap:.4em;align-items:baseline;line-height:1.6}
+.live-read .rd-rows b,.live-read .rd-rows i,.live-read .rd-total b{font:400 1em/1.6 var(--mono-f);font-style:normal;text-align:right;
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.live-read .rd-rows i{font-size:max(16px,.85em);color:#5A3A34}
+.live-read .rd-rows .off{color:#8A6A62}
+.live-read .rd-rows .reading b{color:#BA4618}
+.live-read .rd-total{margin-top:.35em;padding-top:.4em;border-top:1px solid #EEE0DE}
+.live-read .rd-total.off{color:#8A6A62}
+.live-read .rd-total.done b{color:#BA4618}
+.live-read .is-run{color:#3A1515}.live-read .is-off{color:#8A6A62}.live-read .is-done{color:#BA4618}
+.live-read .rd-weigh{position:absolute;left:0;top:0;display:flex;align-items:center;will-change:transform}
+.live-read .rd-weigh.left{flex-direction:row-reverse}
+.live-read .rd-weigh::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;background:#BA4618}
+.live-read .rd-weigh i{flex:none;width:1.4em;height:2px;background:#BA4618}
+.live-read .rd-weigh b{font:500 1.6em/1 var(--mono-f);font-variant-numeric:tabular-nums;padding:.3em .5em;border-radius:10px;
+  background:#FBF4ED;box-shadow:0 0 0 1px #EEE0DE;white-space:nowrap}
+.live-read .rd-weigh.reading b{color:#BA4618}
+.live-read.narrow .rd-steps li:not(.on),.live-read.narrow .rd-rows,.live-read.narrow .rd-total{display:none}
+.live-read.narrow .rd-scale{width:auto;right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em))}
+.live-read.narrow .rd-steps{max-width:calc(100% - 2 * var(--pad))}
+@media print{.live-read{display:none}}`;
+
+function readings(box, mc) {
+  const m = mc.m, tl = m.timeline;
+  if (!document.getElementById("live-read-css")) {
+    document.head.append(Object.assign(document.createElement("style"), { id: "live-read-css", textContent: READ_CSS }));
+  }
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), cls ? { className: cls } : {}, text ? { textContent: text } : {});
+  const root = el("div", "live-read");
+  root.setAttribute("aria-hidden", "true");
+  const steps = el("ol", "rd-steps");
+  const stepEls = tl.steps.map(([nm], j) => {
+    const li = el("li");
+    li.append(el("b", "", String(j + 1).padStart(2, "0")), nm);
+    steps.append(li);
+    return li;
+  });
+  const scale = el("div", "rd-scale");
+  const head = el("p", "rd-head");
+  const clock = el("b");
+  head.append(el("span", "", "On the scale"), clock);
+  const rows = el("ol", "rd-rows");
+  const names = m.scale.film_taco.map((k) => (m.stations.find((s) => s.key === k) || { name: k }).name.split(",")[0]);
+  const rowEls = names.map((nm) => {
+    const li = el("li"), g = el("b"), s = el("i");
+    li.append(el("span", "", nm), g, s);
+    rows.append(li);
+    return { li, g, s };
+  });
+  const total = el("p", "rd-total");
+  const sum = el("b");
+  total.append(el("span", "", "In the taco"), sum, el("i"));
+  scale.append(head, rows, total);
+  const weigh = el("div", "rd-weigh");
+  const reading = el("b");
+  weigh.append(el("i"), reading);
+  weigh.hidden = true;
+  root.append(steps, scale, weigh);
+  box.append(root);
+
+  const [c0, c1] = tl.clock;
+  const sec = (s) => `${Math.min(Math.max(s - c0, 0), c1 - c0).toFixed(1)} s`;
+  const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
+  const cell = new mc.THREE.Box3(), at = new mc.THREE.Vector3();
+  return {
+    // the readings' own boxes, in CSS pixels from the box's top left, for a label to keep off
+    blocks() {
+      const b = box.getBoundingClientRect();
+      return [steps, scale].map((e) => { const r = e.getBoundingClientRect(); return { x0: r.left - b.left, y0: r.top - b.top, x1: r.right - b.left, y1: r.bottom - b.top }; });
+    },
+    // the space the readings leave the machine, in CSS pixels from the box's top left
+    free(w, h) {
+      root.classList.toggle("narrow", w < 760);
+      const b = box.getBoundingClientRect(), gap = 12;
+      const st = steps.getBoundingClientRect();
+      // a narrow box stacks the scale under the steps, its clock alone
+      if (w < 760) root.style.setProperty("--below", `${(st.bottom - b.top + 8).toFixed(1)}px`);
+      const sc = scale.getBoundingClientRect();
+      if (w < 760) return { x0: 0, y0: sc.bottom - b.top + gap, x1: w, y1: h };
+      return { x0: 0, y0: st.bottom - b.top + gap, x1: sc.left - b.left - gap, y1: h };
+    },
+    update(t, cam, w, h) {
+      const last = tl.steps.length - 1;
+      tl.steps.forEach(([, a, b], j) => {
+        const on = (a <= t && t < b) || (j === last && t >= b);
+        stepEls[j].classList.toggle("on", on);
+        if (on) stepEls[j].style.setProperty("--u", Math.min(Math.max((t - a) / (b - a), 0), 1).toFixed(3));
+      });
+      const f = m.scale.frames[Math.min(Math.max(Math.round(t * m.fps), 0), m.frames - 1)];
+      const stopped = t >= c1, started = t >= c0;
+      set(clock, "textContent", `${f.clock.toFixed(1)} s`);
+      set(clock, "className", stopped ? "is-done" : started ? "is-run" : "is-off");
+      let grams = 0, any = false, live = false;
+      f.rows.forEach(([, g, settled], n) => {
+        const r = rowEls[n];
+        if (g !== null) { grams += g; any = true; if (settled === null) live = true; }
+        set(r.li, "className", g === null ? "off" : settled === null ? "reading" : "");
+        set(r.g, "textContent", g === null ? "" : `${Math.round(g)} g`);
+        set(r.s, "textContent", settled === null ? "" : sec(settled));
+      });
+      set(sum, "textContent", `${Math.round(grams)} g`);
+      set(total, "className", `rd-total${stopped ? " done" : any ? "" : " off"}`);
+      // the load cell's reading, beside the cradle at the load cell's height, clear of the food falling above it, from
+      // the step that brings the first portion until the taco is out: it reads nothing while the first portion falls and
+      // jumps as it lands. On the right, or on the left where the right would run into a reading or off the box.
+      const show = t >= tl.steps[2][1] && !stopped && mc.cell;
+      if (show) {
+        cell.setFromObject(mc.cell.mesh).getCenter(at).project(cam);
+        const x = (at.x + 1) / 2 * w, y = (1 - at.y) / 2 * h;
+        const inside = x > 0 && x < w && y > 40 && y < h - 40;
+        weigh.hidden = !inside;
+        if (inside) {
+          set(reading, "textContent", `${Math.round(grams)} g`);
+          const b = box.getBoundingClientRect(), r = weigh.getBoundingClientRect(), half = r.height / 2;
+          const hits = (x0, x1) => x1 > w - 12 || [steps, scale].some((e) => {
+            const k = e.getBoundingClientRect();
+            return x0 < k.right - b.left && x1 > k.left - b.left && y - half < k.bottom - b.top && y + half > k.top - b.top;
+          });
+          const left = hits(x - 5, x - 5 + r.width) && !hits(x + 5 - r.width, x + 5);
+          set(weigh, "className", `rd-weigh${left ? " left" : ""}${live ? " reading" : ""}`);
+          weigh.style.transform = left ? `translate(${(x + 5 - r.width).toFixed(1)}px, ${(y - half).toFixed(1)}px)`
+            : `translate(${(x - 5).toFixed(1)}px, ${(y - half).toFixed(1)}px)`;
+        }
+      } else weigh.hidden = true;
+    },
+  };
 }
 
 /* ---- the model on a page (Jesse, 3 Dec: "wtf happened to the 3d model", "get the animations in there"). It fills its
-   box, plays the film's time line while it is on screen, turns when dragged, and names the hopper under the pointer or
-   a tap. Anyone who asks for less motion gets it still, at the middle of the film. If the browser cannot draw it, the
+   box, plays the film's time line while it is on screen, turns when dragged, and names the hopper or the sleeve under
+   the pointer or a tap; over it run the film's steps, its scale and the reading under the cradle. Anyone who asks for less motion gets it still, at the middle of the film. If the browser cannot draw it, the
    box keeps the picture it was given and the reason goes to the console: a page never shows a broken model.
    Use: mountLive(box, { three, motion, parts, lit, food, print, blank }, { look }) */
 export async function mountLive(box, src, { look = "line" } = {}) {
@@ -784,12 +986,14 @@ export async function mountLive(box, src, { look = "line" } = {}) {
   tip.className = "live-tip";
   tip.hidden = true;
   box.append(tip);
+  // the steps, the scale and the reading under the cradle, where the data carries the time line
+  const rd = m.m.timeline && m.m.scale ? readings(box, m) : null;
 
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const film = m.m.views.mainH / m.m.views.main;              // the film's main view, height over width
   const cam = new T.OrthographicCamera();
   const turn = { yaw: 0, pitch: 0 };
-  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, seen = false, raf = 0, last = 0, drag = null;
+  let t = still ? m.m.end / 2 : 0, w = 0, h = 0, rect = null, free = null, seen = false, raf = 0, last = 0, drag = null;
 
   function fit() {
     w = box.clientWidth; h = box.clientHeight;
@@ -798,17 +1002,25 @@ export async function mountLive(box, src, { look = "line" } = {}) {
     const dpr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(8e6 / (w * h)));
     paint.size(w, h, dpr);
     rect = { x: 0, y: 0, w, h };
+    // the space the readings leave the machine; where they would leave too little, the machine takes the whole box
+    free = rd ? rd.free(w, h) : null;
+    if (!free || free.x1 - free.x0 < w * 0.45 || free.y1 - free.y0 < h * 0.45) free = { x0: 0, y0: 0, x1: w, y1: h };
     return true;
   }
   function draw() {
     if (!rect) return;
     m.pose(t);
     const [x, z, width] = m.shot("main", t);
-    // a window wider than the film's shows all of the film's height and more of the line either side
-    const aspect = h / w, wide = aspect < film ? width * film / aspect : width;
-    aimCamera(T, cam, m, [x, z, wide], aspect, turn);
+    // the film's shot fits the free space, all of its width and of the film's height, with the shot's centre in the
+    // middle of that space; the rest of the box shows more of the line round it
+    const k = Math.max(width / (free.x1 - free.x0), width * film / (free.y1 - free.y0));      // metres a CSS pixel
+    aimCamera(T, cam, m, [x, z, width], h / w, turn);
+    const cx = (free.x0 + free.x1) / 2, cy = (free.y0 + free.y1) / 2;
+    cam.left = -cx * k; cam.right = (w - cx) * k; cam.top = cy * k; cam.bottom = -(h - cy) * k;
+    cam.updateProjectionMatrix();
     if (look === "lit") paint.view(cam, rect);
-    else paint.view("main", cam, rect, lineWidths(m, "main", w * width / wide));
+    else paint.view("main", cam, rect, lineWidths(m, "main", width / k));
+    if (rd) rd.update(t, cam, w, h);
   }
   function tick(now) {
     raf = 0;
@@ -822,21 +1034,28 @@ export async function mountLive(box, src, { look = "line" } = {}) {
   const wake = () => { if (seen && !raf) { last = 0; raf = requestAnimationFrame(tick); } };
 
   new ResizeObserver(() => { if (fit()) draw(); }).observe(box);
+  if (rd && document.fonts) document.fonts.ready.then(() => { if (fit()) draw(); });   // the readings' size, in their own type
   new IntersectionObserver(([e]) => { seen = e.isIntersecting; if (seen) wake(); }, { rootMargin: "10% 0px" }).observe(box);
 
-  // the hopper under a point in the box: its food, its portion and how it is held
+  // the hopper or the sleeve under a point in the box, and its label
   const caster = new T.Raycaster();
   function label(x, y) {
     caster.setFromCamera(new T.Vector2((x / w) * 2 - 1, -(y / h) * 2 + 1), cam);
-    const hp = m.hopperOn(caster.ray);
-    if (!hp) { tip.hidden = true; box.style.cursor = ""; return; }
-    const [name, ...facts] = hopperLabel(hp);
+    const words = m.labelOn(caster.ray);
+    if (!words) { tip.hidden = true; box.style.cursor = ""; return; }
+    const [name, ...facts] = words;
     tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: name }),
       ...facts.map((f) => Object.assign(document.createElement("span"), { textContent: f })));
     tip.hidden = false;
     const r = tip.getBoundingClientRect();
-    tip.style.left = Math.max(12, Math.min(x + 20, w - r.width - 12)) + "px";
-    tip.style.top = Math.max(12, y - r.height - 20) + "px";
+    // above the point and to its right if that is clear of the readings, else below it, else to its left
+    const keep = rd ? rd.blocks() : [];
+    const spots = [[x + 20, y - r.height - 20], [x + 20, y + 28], [x - r.width - 20, y - r.height - 20], [x - r.width - 20, y + 28]]
+      .map(([l, tp]) => [Math.max(12, Math.min(l, w - r.width - 12)), Math.max(12, Math.min(tp, h - r.height - 12))]);
+    const clear = ([l, tp]) => keep.every((k) => l + r.width < k.x0 || l > k.x1 || tp + r.height < k.y0 || tp > k.y1);
+    const [l, tp] = spots.find(clear) || spots[0];
+    tip.style.left = l + "px";
+    tip.style.top = tp + "px";
     box.style.cursor = "pointer";
   }
   const at = (e) => { const b = box.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
