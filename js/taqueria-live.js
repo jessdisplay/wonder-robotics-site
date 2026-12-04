@@ -8,12 +8,16 @@
    itself) or the facing turns by more than 40 degrees (a crease, the film's 140 degree crease angle), and is widened to
    the film's weight by a distance pass. The food takes no creases and a finer line, as in the film.
 
+   The doors the out stage's cut takes away are ghosts, so nine doors read with the lift seen through them: the film
+   draws only their outlines, the lit model a clear panel. They live on their own layer, out of every other pass.
+
    Use: const m = await loadMachine({motion, parts, three}); const p = new Painter(m, canvas); m.pose(t);
         p.view(camera, rect, {line, food, circle}). */
 
 let THREE;
 
 const B = (x, y, z) => [x, z, -y];          // Blender (z up) to three.js (y up)
+const GHOST = /^out_ghost/, GHOSTS = 1;      // the ghost doors, and the layer they are drawn on
 
 // the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light. three.js
 // keeps one such switch for the whole page, and a page can hold both looks, the film and the lit model, so each look
@@ -72,6 +76,7 @@ const FINISH = [
   [/^out_label/, "board"],
   [/^out_bag$/, "kraft"],
   [/^out_(door|window)/, "glow"],
+  [GHOST, "ghost"],
   [/^tortilla_b/, "tortilla"],
 ];
 const SURFACE = {
@@ -87,6 +92,7 @@ const SURFACE = {
   lid: { color: "#D9C3A3", metalness: 0, roughness: 0.88 },
   kraft: { color: "#C9A27A", metalness: 0, roughness: 0.85 },
   glow: { color: "#F6E3B8", metalness: 0, roughness: 0.55 },
+  ghost: { color: "#F6E3B8", metalness: 0, roughness: 0.55, transparent: true, opacity: 0.3, depthWrite: false },
 };
 
 /* the nest of sleeves from the side: each lip's cocoa edge a pitch apart, and between them the next sleeve's print, rose
@@ -217,6 +223,10 @@ class Machine {
       }
       mesh.frustumCulled = false;                       // parts stretch and travel; nothing is worth culling
       mesh.castShadow = mesh.receiveShadow = lit;
+      if (GHOST.test(name)) {                           // drawn by its own pass; a clear panel casts no shadow
+        mesh.layers.set(GHOSTS);
+        mesh.castShadow = mesh.receiveShadow = false;
+      }
       mesh.position.set(...B(...p.loc0));
       mesh.scale.set(p.scl0[0], p.scl0[2], p.scl0[1]);
       const [w, x, y, z] = p.rot0;
@@ -229,6 +239,7 @@ class Machine {
       id += 1;
     }
     if (id >= 32768) throw new Error("too many parts to number");
+    this.ghosts = this.parts.filter(({ name }) => GHOST.test(name)).map(({ mesh }) => mesh);
     if (!this.tortilla) throw new Error("no tortilla among the parts");
     this.frame = -1;
     // each hopper's reach, at rest, for a pointer to find it by
@@ -403,11 +414,23 @@ void main(){
   gl_FragColor = vec4(mod(p, 256.) / 255., floor(p / 256.) / 255., enc(n));
 }`;
 
+// a ghost door's number where nothing drawn stands in front of it: the scene's own depth, read pixel for pixel
+const GHOST_F = `
+uniform sampler2D tDepth;
+uniform vec2 size;
+varying float vPid;
+void main(){
+  if (gl_FragCoord.z > texture2D(tDepth, gl_FragCoord.xy / size).x + 1e-5) discard;
+  float p = floor(vPid + .5);
+  gl_FragColor = vec4(mod(p, 256.) / 255., floor(p / 256.) / 255., 0., 1.);
+}`;
+
 const EDGE_F = `
-uniform sampler2D tId, tDepth;
+uniform sampler2D tId, tDepth, tG;
 uniform vec2 px;
-uniform float near, far, cosCrease, zThr;
+uniform float near, far, cosCrease, zThr, ghost;
 varying vec2 vUv;
+float gid(vec2 uv){ vec2 a = texture2D(tG, uv).rg * 255. + .5; return floor(a.r) + floor(a.g) * 256.; }
 vec3 dec(vec2 e){
   e = e * 2. - 1.;
   vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y));
@@ -437,6 +460,10 @@ void main(){
     if (abs(za - zb) > zThr) { if (fa) ef = 1.; else em = 1.; }
     else if (!fa && dot(na, nb) < cosCrease) em = 1.;
   }`).join("")}
+  if (ghost > 0.) {                                   // a ghost door's outline: only where its number changes
+    float ga = gid(vUv);${[[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => `
+    if (gid(vUv + vec2(${x}., ${y}.) * px) != ga) em = 1.;`).join("")}
+  }
   gl_FragColor = vec4(em, ef, 0., 1.);
 }`;
 
@@ -495,9 +522,12 @@ export class Painter {
     this.flat.add(this.quad);
     this.qcam = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     this.idMat = new T.ShaderMaterial({ vertexShader: ID_V, fragmentShader: ID_F, side: T.DoubleSide });
+    this.ghostMat = new T.ShaderMaterial({ vertexShader: ID_V, fragmentShader: GHOST_F, side: T.DoubleSide, depthTest: false,
+      depthWrite: false, uniforms: { tDepth: { value: null }, size: { value: new T.Vector2() } } });
     const sh = (frag, uniforms) => new T.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
-    this.edge = sh(EDGE_F, { tId: { value: null }, tDepth: { value: null }, px: { value: new T.Vector2() },
-      near: { value: 0.1 }, far: { value: 60 }, cosCrease: { value: Math.cos((180 - machine.m.crease_deg) * Math.PI / 180) }, zThr: { value: 0.02 } });
+    this.edge = sh(EDGE_F, { tId: { value: null }, tDepth: { value: null }, tG: { value: null }, px: { value: new T.Vector2() },
+      near: { value: 0.1 }, far: { value: 60 }, cosCrease: { value: Math.cos((180 - machine.m.crease_deg) * Math.PI / 180) }, zThr: { value: 0.02 },
+      ghost: { value: 0 } });
     this.row = sh(ROW_F, { tE: { value: null }, px: { value: new T.Vector2() }, reach: { value: 3 } });
     this.ink = sh(INK_F, { tRow: { value: null }, tCol: { value: null }, tId: { value: null }, px: { value: new T.Vector2() },
       reach: { value: 3 }, hm: { value: 1.3 }, hf: { value: 0.55 }, circle: { value: 0 },
@@ -519,9 +549,10 @@ export class Painter {
     const T = this.T;
     let s = this.targets[key];
     if (s && s.w === w && s.h === h) return s;
-    if (s) for (const t of [s.col, s.id, s.e, s.row]) t.dispose();
+    if (s) for (const t of [s.col, s.id, s.g, s.e, s.row]) t.dispose();
     const opt = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false };
     s = { w, h, col: new T.WebGLRenderTarget(w, h, opt), id: new T.WebGLRenderTarget(w, h, opt),
+          g: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }),
           e: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }), row: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }) };
     s.id.depthTexture = new T.DepthTexture(w, h);
     this.targets[key] = s;
@@ -541,8 +572,19 @@ export class Painter {
     r.setRenderTarget(s.col); r.setClearColor(0xffffff, 1); r.clear(); r.render(scene, camera);
     scene.overrideMaterial = this.idMat;
     r.setRenderTarget(s.id); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
+    // the ghost doors' numbers on their own, behind whatever the scene stands in front of them
+    const ghost = this.m.ghosts.some((mesh) => mesh.visible);
+    if (ghost) {
+      const g = this.ghostMat.uniforms, mask = camera.layers.mask;
+      g.tDepth.value = s.id.depthTexture; g.size.value.set(w, h);
+      scene.overrideMaterial = this.ghostMat;
+      camera.layers.set(GHOSTS);
+      r.setRenderTarget(s.g); r.clear(); r.render(scene, camera);
+      camera.layers.mask = mask;
+    }
     scene.overrideMaterial = null;
     const pass = (mat, target) => { this.quad.material = mat; r.setRenderTarget(target); r.render(this.flat, this.qcam); };
+    this.edge.uniforms.tG.value = s.g.texture; this.edge.uniforms.ghost.value = ghost ? 1 : 0;
     this.edge.uniforms.tId.value = s.id.texture; this.edge.uniforms.tDepth.value = s.id.depthTexture;
     this.edge.uniforms.px.value.copy(px); this.edge.uniforms.near.value = camera.near; this.edge.uniforms.far.value = camera.far;
     // a face at a slant steps in depth from pixel to pixel by its slope times a pixel's size, so a step is a line only
@@ -784,7 +826,9 @@ export class Stage {
     r.setScissorTest(true);
     r.setClearColor(this.cream, 1);
     r.clear();
+    camera.layers.enable(GHOSTS);                      // the ghost doors clear over the machine, out of the contact pass
     r.render(scene, camera);
+    camera.layers.disable(GHOSTS);
     const v = this.softMat.uniforms;
     v.tAo.value = s.ao.texture; v.tDepth.value = s.id.depthTexture; v.px.value.set(1 / s.w, 1 / s.h);
     v.near.value = camera.near; v.far.value = camera.far;
