@@ -661,16 +661,20 @@
           font-size:clamp(12px,.9vw,18px);letter-spacing:.08em;text-transform:uppercase;color:#FBF4ED;text-shadow:0 1px 8px rgba(0,0,0,.45)}
   .cp-film .plate{background:#FBF4ED}
   .cp-film .plate>img{object-fit:contain}
-  /* the film, drawn live from its own model: on a phone it takes the window's shape, never shorter than 3:4, so the panel
-     that drops in with each portion, the whole machine and the close view on the taco all have their room */
+  /* the model and the film, drawn live: on a phone each takes the window under the bar, less the 64 px the phone's slide
+     keeps under it, where the download button floats, and never shorter than 3:4. So the whole machine across the
+     width, the close view on the taco and the panel that drops in with each portion all have their room (8 Dec: at 16:9
+     the turnable model stood 130 px wide on a 390 phone). The hint sits in the plate's foot, clear of the button */
   @media screen and (max-width:760px){
-    .cm-poster .plate.cp-run{aspect-ratio:auto;height:max(calc(100vw * 4 / 3),calc(100vh - var(--bar)));height:max(calc(100vw * 4 / 3),calc(100svh - var(--bar)))}
+    .cm-poster .plate.cp-live{aspect-ratio:auto;height:max(calc(100vw * 4 / 3),calc(100vh - var(--bar) - 64px));height:max(calc(100vw * 4 / 3),calc(100svh - var(--bar) - 64px))}
+    .cp-film .cp-hint{bottom:80px}
   }
   /* the taco machine, live: the film's own model in the lit finish, turned by a drag, each hopper named under a pointer */
   .cp-live canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
   .cp-live canvas:active{cursor:grabbing}
   .cp-live.is-live>img{visibility:hidden}
   .cp-hint{position:absolute;left:clamp(16px,2.4vw,48px);bottom:clamp(14px,2.2vh,40px);z-index:2;margin:0;pointer-events:none;
+           max-width:calc(100% - 2 * clamp(16px,2.4vw,48px));
            padding:.55em .85em;border-radius:999px;background:#FBF4ED;box-shadow:0 0 0 1px #EEE0DE;
            font-family:var(--mono);font-size:max(16px,.9vw);letter-spacing:.04em;color:#3A1515}
   .cp-live .live-tip{position:absolute;z-index:3;pointer-events:none;background:#3A1515;color:#FBF4ED;border-radius:12px;

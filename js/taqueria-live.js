@@ -932,8 +932,9 @@ export function aimCamera(T, cam, machine, shot, aspect, turn = { yaw: 0, pitch:
    way that shows the machine largest, so long as the circle is large enough to watch a portion fall.
    In CSS pixels from the box's top left. steps, scale: the readings' rects {x0, y0, x1, y1}; floor: the line the
    page's furniture at the bottom starts at, less a gap; aspect: the machine's width over its height as the camera
-   sees it; narrow: the readings stacked at the top of a small box. Returns { main: {x, y, w, h}, close: {x, y, d} }. */
-export function frame({ w, h, pad, gap, em, steps, scale, floor, aspect, narrow }) {
+   sees it; narrow: the readings stacked at the top of a small box; foot: the height the film's panel keeps under the
+   circle on a phone. Returns { main: {x, y, w, h}, close: {x, y, d}, panel: the panel's top on a phone }. */
+export function frame({ w, h, pad, gap, em, steps, scale, floor, aspect, narrow, foot = 0 }) {
   const dmax = Math.min(18.5 * em, w - 2 * pad), dmin = 0.75 * dmax, edge = 8;
   // the machine as large as it fits in a space, centred in it, kept off the space's edges by the line's own spill
   const fit = (x0, y0, x1, y1) => {
@@ -956,6 +957,17 @@ export function frame({ w, h, pad, gap, em, steps, scale, floor, aspect, narrow 
   // under the machine, the two centred together in the space under the readings
   const top = Math.max(steps.y1, scale.y1) + gap, room = floor - top;
   const natural = (w - 2 * pad - 2 * edge) / aspect + 2 * edge;
+  if (narrow) {
+    // a phone (Jesse, 8 Dec: "Yes, make it bigger"; at 390 wide the circle at its least held the machine to 170 px):
+    // the machine first, across the width inside the gutter, then the circle in what is left, then the film's panel,
+    // the three centred together under the steps. A circle under 120 px shows no fall, so it goes
+    const shelf = foot ? foot + gap : 0, mh = Math.max(0, Math.min(natural, room - shelf));
+    let dn = Math.min(dmax, room - shelf - mh - gap);
+    if (dn < 120) dn = 0;
+    const y0 = top + (room - shelf - mh - (dn ? gap + dn : 0)) / 2, y1 = y0 + mh + (dn ? gap + dn : 0);
+    return { main: fit(pad, y0, w - pad, y0 + mh) || { x: 0, y: 0, w, h }, close: dn ? { x: w / 2, y: y0 + mh + gap + dn / 2, d: dn } : null,
+      panel: foot ? y1 + gap : null };
+  }
   const dt = Math.min(dmax, Math.max(dmin, room - gap - natural));
   const mh = Math.min(natural, room - gap - dt), y0 = top + (room - mh - gap - dt) / 2;
   ways.push({ main: fit(pad, y0, w - pad, y0 + mh), close: { x: w / 2, y: y0 + mh + gap + dt / 2, d: dt } });
@@ -1075,6 +1087,7 @@ const READ_CSS = `
 .live-read .rd-weigh b{font:500 1.6em/1 var(--mono-f);font-variant-numeric:tabular-nums;padding:.3em .5em;border-radius:10px;
   background:#FBF4ED;box-shadow:0 0 0 1px #EEE0DE;white-space:nowrap}
 .live-read .rd-weigh.reading b{color:#BA4618}
+.live-read .rd-weigh.rim::before,.live-read .rd-weigh.rim i{display:none}
 .live-read.narrow .rd-steps li:not(.on),.live-read.narrow .rd-rows,.live-read.narrow .rd-total{display:none}
 .live-read.narrow .rd-scale{width:auto;right:auto;left:var(--pl);top:var(--below,calc(var(--pad) + 3em))}
 .live-read.narrow .rd-steps{max-width:calc(100% - var(--pl) - var(--pr))}
@@ -1096,7 +1109,7 @@ const READ_CSS = `
 .live-read .rd-lines .now b{color:#BA4618}
 .live-read .rd-out{margin-top:.35em;padding-top:.4em;border-top:1px solid #3A1515}
 .live-read .rd-out b,.live-read .rd-out i{color:#BA4618}
-.live-read.narrow .rd-drop{right:auto;left:var(--pl);top:var(--below,calc(var(--pad) + 3em));width:min(18.5em,calc(100% - var(--pl) - var(--pr)))}
+.live-read.narrow .rd-drop{right:var(--pr);left:var(--pl);margin:0 auto;top:var(--foot,var(--below,calc(var(--pad) + 3em)));width:min(18.5em,calc(100% - var(--pl) - var(--pr)))}
 @media print{.live-read{display:none}}`;
 
 function readings(box, mc, film = false, line = false) {
@@ -1130,8 +1143,10 @@ function readings(box, mc, film = false, line = false) {
   };
   page(0);
   const names = m.scale.film_taco.map((k) => (m.stations.find((s) => s.key === k) || { name: k }).name.split(",")[0]);
-  // beside the steps, the scale and the reading under the cradle; in the film, the panel that drops in with each portion
-  const side = film ? dropPanel(el, m, names, root, pages.length > 1) : scalePanel(el, mc, names);
+  // beside the steps, the scale and the reading under the cradle; in the film, the panel that drops in with each portion.
+  // On a phone the load cell's reading sits on the close view's rim, where it covers none of the machine
+  let lensAt = null, rimmed = false;
+  const side = film ? dropPanel(el, m, names, root, pages.length > 1) : scalePanel(el, mc, names, () => (rimmed ? lensAt : undefined));
   const svg = (tag) => document.createElementNS("http://www.w3.org/2000/svg", tag);
   const lensSvg = svg("svg"), lensG = svg("g"), outline = svg("circle"), ringEl = svg("circle"), wire = svg("line");
   lensSvg.setAttribute("class", "rd-lens");
@@ -1152,18 +1167,32 @@ function readings(box, mc, film = false, line = false) {
     // the readings where they stand in this box, what frame() needs: a narrow box stacks the scale, its clock alone,
     // under the steps; a tight one, a phone's slide in the deck, puts the clock beside the step
     measure(w, tight = false) {
-      root.classList.toggle("narrow", w < 760);
+      const narrow = w < 760;
+      root.classList.toggle("narrow", narrow);
       root.classList.toggle("tight", tight);
+      rimmed = narrow;
       const st = rel(steps);
-      if (w < 760) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
+      if (narrow) root.style.setProperty("--below", `${(st.y1 + 8).toFixed(1)}px`);
       // the out stage's page has no panel, so its room goes to the machine and the circle (4 Dec: on a phone the whole
       // front stood 120 px wide under 250 px of empty room)
       const bare = film && shown === 1, em = parseFloat(getComputedStyle(root).fontSize);
-      const sc = bare ? { x0: w - st.x0, y0: st.y0, x1: w - st.x0, y1: st.y0 } : rel(side.box);
+      // on a phone the film's panel stands under the machine and the circle, where frame() puts it (8 Dec: kept under
+      // the steps at its fullest, it left an empty band over the machine), so the steps alone stand over them; foot is
+      // the room it keeps, its height at its fullest
+      const low = narrow && film && !bare;
+      const sc = bare || low ? { x0: w - st.x0, y0: st.y0, x1: w - st.x0, y1: st.y0 } : rel(side.box);
       // band: the foot of the readings as they stand through the film's drops, the steps and the panel counting one
       // portion; only the drop panel has one
       const band = bare ? st.y1 : side.row ? Math.max(st.y1, sc.y0 + side.row()) : Math.max(st.y1, sc.y1);
-      return { steps: st, scale: sc, band, pad: st.x0 - clipL, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+      return { steps: st, scale: sc, band, pad: st.x0 - clipL, em, gap: Math.round(Math.max(12, em * 0.6)), narrow,
+        foot: low ? side.box.offsetHeight : 0 };
+    },
+    // the film's panel on a phone: its top, in the box's pixels, or null to leave it under the steps
+    foot(y) {
+      const v = y == null ? "" : `${y.toFixed(1)}px`;
+      if (root.style.getPropertyValue("--foot") === v) return;
+      if (v) root.style.setProperty("--foot", v);
+      else root.style.removeProperty("--foot");
     },
     // the box's own pixels past the window's left and right edges, which the readings keep clear of: a deck's slide
     // opens at 106% and eases to its size over 9 s, and the scale stood 7 px past a 1512 window's edge as it did
@@ -1176,6 +1205,7 @@ function readings(box, mc, film = false, line = false) {
     },
     // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
     lens(c, ring) {
+      lensAt = c;
       lensBox = c && { x0: c.x - c.d / 2, y0: c.y - c.d / 2, x1: c.x + c.d / 2, y1: c.y + c.d / 2 };
       lensG.style.display = c ? "" : "none";
       if (!c) return;
@@ -1206,8 +1236,9 @@ function readings(box, mc, film = false, line = false) {
    clock starts from nothing as a portion starts to fall and stops as it is in the taco, then starts again for the next.
    Each row keeps its portion's grams and its own fall time. What is in the taco, and once the taco is out, the whole
    taco's time. Every second is the time line's, taqueria_line.drop() by way of the motion file, at the film's panel's
-   two places, so one fall reads one number wherever it is shown. Under the cradle, the load cell's own reading. */
-function scalePanel(el, mc, names) {
+   two places, so one fall reads one number wherever it is shown. Under the cradle, the load cell's own reading.
+   rim(): on a phone, the close view's circle the reading sits on, or null where there is none; undefined elsewhere */
+function scalePanel(el, mc, names, rim = () => undefined) {
   const m = mc.m, tl = m.timeline;
   const scale = el("div", "rd-scale");
   const head = el("p", "rd-head");
@@ -1264,8 +1295,18 @@ function scalePanel(el, mc, names) {
       // the load cell's reading, beside the cradle at the load cell's height, clear of the food falling above it, from
       // the step that brings the first portion until the taco is out: it reads nothing while the first portion falls and
       // jumps as it lands. On the right, or on the left where the right would run into a reading or off the box.
-      const show = t >= tl.steps[2][1] && !stopped && mc.cell;
-      if (show) {
+      const show = t >= tl.steps[2][1] && !stopped && mc.cell, c = rim();
+      // on a phone it sits on the close view's circle, its foot on the circle's foot, so it covers none of the machine
+      // and takes none of the room under the circle (8 Dec, 390 wide: "0 g" stood on the machine; 7 Dec, centred on the
+      // rim it touched the page's hint); no dot and no line; without the circle it is not shown
+      if (show && c !== undefined) {
+        weigh.hidden = !c;
+        if (c) {
+          set(reading, "textContent", `${Math.round(grams)} g`);
+          set(weigh, "className", `rd-weigh rim${live ? " reading" : ""}`);
+          weigh.style.transform = `translate(${(c.x - weigh.offsetWidth / 2).toFixed(1)}px, ${(c.y + c.d / 2 - weigh.offsetHeight).toFixed(1)}px)`;
+        }
+      } else if (show) {
         cell.setFromObject(mc.cell.mesh).getCenter(at).project(cam);
         const x = (at.x + 1) / 2 * w, y = (1 - at.y) / 2 * h;
         const inside = x > 0 && x < w && y > 40 && y < h - 40;
@@ -1409,8 +1450,11 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   // The turnable model shows the whole front all the time.
   const cut = run && m.m.timeline.cut, st = look === "lit" ? paint : null;
   if (cut) m.held = cut;
-  const pts = cut ? [bounds(m, st, [0, 0.25, 0.5, 0.75, 0.999].map((f) => f * cut)),
-    bounds(m, st, [0, 0.25, 0.5, 0.75, 1].map((f) => cut + f * (m.m.end - cut)))] : [bounds(m, st)];
+  const reach = (stage) => (cut ? [bounds(m, stage, [0, 0.25, 0.5, 0.75, 0.999].map((f) => f * cut)),
+    bounds(m, stage, [0, 0.25, 0.5, 0.75, 1].map((f) => cut + f * (m.m.end - cut)))] : [bounds(m, stage)]);
+  // on a phone the lit stage is framed on the machine alone and its shadow runs off the side (8 Dec, 390 wide: held
+  // with its shadow, the machine stood 220 px wide and the doors did not read)
+  const pts = reach(st), own = st ? reach(null) : pts;
   const turn = { yaw: 0, pitch: 0 };
   // held still, the film stands at the taco out with all six in its panel; the model at the middle of the film
   let t = still ? (run ? m.m.timeline.clock[1] + 0.5 : m.m.end / 2) : 0, w = 0, h = 0, rect = null, geo = null, lay = null, ext = null, laid = "";
@@ -1449,15 +1493,21 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
     m.pose(t);
     // the whole machine, as turned, in the space frame() gives it; laid out again only when the box, its size on the
     // screen or the turn changes
-    const v = box.getBoundingClientRect();
-    if (`${v.width} ${v.height}` !== seenAs || (rd && rd.page(t))) place();
+    // the page of steps turns every frame it is due, even while the box changes size: a deck's slide eases from 106%
+    // over 9 s, and on 8 Dec a phone's film held the line's page past the cut while it did
+    const v = box.getBoundingClientRect(), paged = !!rd && rd.page(t);
+    if (`${v.width} ${v.height}` !== seenAs || paged) place();
     // from the cut the film looks at the out stage from the tortilla end, as the drawing's section does
-    const part = cut && t >= cut ? 1 : 0, turned = `${turn.yaw} ${turn.pitch} ${part}`;
+    const part = cut && t >= cut ? 1 : 0, phone = !!rd && geo.narrow, turned = `${turn.yaw} ${turn.pitch} ${part} ${phone}`;
     const sight = part && m.m.timeline.outLook || m.m.look;
     aimCamera(T, cam, m, home, 1, turn, sight);
-    if (turned !== laid) { ext = spread(pts[part], cam); laid = turned; lay = null; }
-    if (!lay) lay = rd ? frame({ w, h, ...geo, aspect: (ext.x1 - ext.x0) / (ext.y1 - ext.y0) })
-      : { main: { x: geo.pad, y: geo.pad, w: w - 2 * geo.pad, h: geo.floor - geo.pad }, close: null };
+    if (turned !== laid) { ext = spread((phone ? own : pts)[part], cam); laid = turned; lay = null; }
+    if (!lay) {
+      lay = rd ? frame({ w, h, ...geo, aspect: (ext.x1 - ext.x0) / (ext.y1 - ext.y0) })
+        : { main: { x: geo.pad, y: geo.pad, w: w - 2 * geo.pad, h: geo.floor - geo.pad }, close: null };
+      // the out stage's page has no panel, and the panel fading out at the cut stays where it stood
+      if (rd && lay.panel != null) rd.foot(lay.panel);
+    }
     const R = lay.main, k = Math.max((ext.x1 - ext.x0) / R.w, (ext.y1 - ext.y0) / R.h);     // metres a CSS pixel
     const ux = (ext.x0 + ext.x1) / 2, uy = (ext.y0 + ext.y1) / 2, rx = R.x + R.w / 2, ry = R.y + R.h / 2;
     cam.left = ux - rx * k; cam.right = ux + (w - rx) * k; cam.top = uy + ry * k; cam.bottom = uy - (h - ry) * k;
@@ -1615,15 +1665,17 @@ export async function mountSection(box, src) {
     geo = rd.measure(w);
     geo.floor = h - geo.pad;
     if (geo.narrow && geo.floor - Math.max(geo.steps.y1, geo.scale.y1) - geo.gap < 0.4 * (w - 2 * geo.pad)) Object.assign(geo, rd.measure(w, true));
+    rd.foot(geo.foot ? h - geo.pad - geo.foot : null);
     shown = "";
   }
   // the film plays under the readings' band and never behind it (the peer, 4 Dec, from Jesse's "the timer cuts the
   // machine off"): the band is cream, and the line fades into it over its edge, so a hopper's top leaving the picture
-  // there reads as the frame. On a phone the band holds the stacked readings whole.
+  // there reads as the frame. On a phone the band holds the steps, and the panel stands at the box's foot, the line
+  // fading the same way into a cream band over it: base, where that band starts; floor, the foot of the shots' room
   function under() {
-    const { gap, em, steps, scale, band, narrow } = geo, fade = Math.round(Math.max(gap, em));
-    const edge = narrow ? Math.max(steps.y1, scale.y1) : band;
-    return { edge, top: edge + fade };
+    const { gap, em, steps, scale, band, narrow, pad, foot } = geo, fade = Math.round(Math.max(gap, em));
+    const edge = narrow ? Math.max(steps.y1, scale.y1) : band, base = foot ? h - pad - foot - gap : h;
+    return { edge, top: edge + fade, base, floor: foot ? base - fade : geo.floor };
   }
   // a shot's subject, in metres, as large as it fits whole under the band: across the full width for the close views,
   // since the panel counting one portion sits in the band; the wide view keeps the panel's column clear for the six
@@ -1631,7 +1683,7 @@ export async function mountSection(box, src) {
   // slides along the line, as far as its subject stays whole: at 3440 by 1190 the tortilla, centred, left a third of
   // the window empty before the line began
   function view(S, wide) {
-    const { pad, gap, steps, scale, floor, narrow } = geo, ways = [], [L0, , L1] = sec.subjects.wide, { top } = under();
+    const { pad, gap, steps, scale, narrow } = geo, ways = [], [L0, , L1] = sec.subjects.wide, { top, floor } = under();
     if (narrow) ways.push([pad, top, w - pad, floor]);
     else if (wide) ways.push([pad, top, scale.x0 - gap, floor], [pad, Math.max(top, steps.y1 + gap, scale.y1 + gap), w - pad, floor]);
     else ways.push([pad, top, w - pad, floor]);
@@ -1696,8 +1748,9 @@ export async function mountSection(box, src) {
         if (stroke >= 0) { ctx.strokeStyle = col[stroke]; ctx.lineWidth = width * k; ctx.stroke(); }
       }
     }
-    // the band: cream down to its edge, then the line fading in to where the shots begin
-    const { edge, top } = under(), fade = ctx.createLinearGradient(0, edge, 0, top);
+    // the band: cream down to its edge, then the line fading in to where the shots begin; on a phone the same at the
+    // foot, over the panel
+    const { edge, top, base, floor } = under(), fade = ctx.createLinearGradient(0, edge, 0, top);
     fade.addColorStop(0, sec.ground);
     fade.addColorStop(1, `${sec.ground}00`);
     ctx.setLineDash([]);
@@ -1705,6 +1758,15 @@ export async function mountSection(box, src) {
     ctx.fillRect(0, 0, w, edge);
     ctx.fillStyle = fade;
     ctx.fillRect(0, edge, w, top - edge);
+    if (base < h) {
+      const rise = ctx.createLinearGradient(0, base, 0, floor);
+      rise.addColorStop(0, sec.ground);
+      rise.addColorStop(1, `${sec.ground}00`);
+      ctx.fillStyle = sec.ground;
+      ctx.fillRect(0, base, w, h - base);
+      ctx.fillStyle = rise;
+      ctx.fillRect(0, floor, w, base - floor);
+    }
   }
   // the picture moves as one at the film's own frames; the panel counts on the clock
   function draw() {
