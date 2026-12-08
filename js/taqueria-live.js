@@ -8,8 +8,11 @@
    itself) or the facing turns by more than 40 degrees (a crease, the film's 140 degree crease angle), and is widened to
    the film's weight by a distance pass. The food takes no creases and a finer line, as in the film.
 
-   The doors the out stage's cut takes away are ghosts, so nine doors read with the lift seen through them: the film
-   draws only their outlines, the lit model a clear panel. They live on their own layer, out of every other pass.
+   The street glass's panes are ghosts, so the line and the bag window read through the shopfront: the film draws only
+   their outlines, the lit model clear glass. They live on their own layer, out of every other pass.
+   What stands behind the doors is drawn as the out stage's drawing draws it (7 Dec, for Jesse: "Things behind the doors
+   or not designed are dashed, as in the 2D drawing"): a part the motion marks hide, the lift and the order riding it, is
+   painted a second time on its own layer, and wherever its edges lie behind something else they are drawn dashed.
 
    Use: const m = await loadMachine({motion, parts, three}); const p = new Painter(m, canvas); m.pose(t);
         p.view(camera, rect, {line, food, circle}). */
@@ -17,7 +20,8 @@
 let THREE;
 
 const B = (x, y, z) => [x, z, -y];          // Blender (z up) to three.js (y up)
-const GHOST = /^out_ghost/, GHOSTS = 1;      // the ghost doors, and the layer they are drawn on
+const GHOST = /^out_ghost/, GHOSTS = 1;      // the street glass's panes, and the layer they are drawn on
+const HIDES = 2;                             // the parts drawn dashed where they are hidden, on a layer of their own too
 
 // the line drawing sends the film's hex values to the screen as they are; the lit model works in linear light. three.js
 // keeps one such switch for the whole page, and a page can hold both looks, the film and the lit model, so each look
@@ -76,7 +80,9 @@ const FINISH = [
   [/^out_label/, "board"],
   [/^out_bag$/, "kraft"],
   [/^out_(door|window)/, "glow"],
-  [GHOST, "ghost"],
+  // the street glass (8 Dec): the doors flush in one stainless shopfront, as the renders have it, its panes clear
+  [/^out_(frame|street_)/, "steel"],
+  [GHOST, "glass"],
   [/^tortilla_b/, "tortilla"],
 ];
 const SURFACE = {
@@ -92,7 +98,7 @@ const SURFACE = {
   lid: { color: "#D9C3A3", metalness: 0, roughness: 0.88 },
   kraft: { color: "#C9A27A", metalness: 0, roughness: 0.85 },
   glow: { color: "#F6E3B8", metalness: 0, roughness: 0.55 },
-  ghost: { color: "#F6E3B8", metalness: 0, roughness: 0.55, transparent: true, opacity: 0.3, depthWrite: false },
+  glass: { color: "#F1F7F4", metalness: 0, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false },
 };
 
 /* the nest of sleeves from the side: each lip's cocoa edge a pitch apart, and between them the next sleeve's print, rose
@@ -227,6 +233,7 @@ class Machine {
         mesh.layers.set(GHOSTS);
         mesh.castShadow = mesh.receiveShadow = false;
       }
+      if (p.hide) mesh.layers.enable(HIDES);            // drawn as usual, and again where it is hidden, dashed
       mesh.position.set(...B(...p.loc0));
       mesh.scale.set(p.scl0[0], p.scl0[2], p.scl0[1]);
       const [w, x, y, z] = p.rot0;
@@ -240,6 +247,7 @@ class Machine {
     }
     if (id >= 32768) throw new Error("too many parts to number");
     this.ghosts = this.parts.filter(({ name }) => GHOST.test(name)).map(({ mesh }) => mesh);
+    this.hides = this.parts.filter(({ p }) => p.hide).map(({ mesh }) => mesh);
     if (!this.tortilla) throw new Error("no tortilla among the parts");
     this.frame = -1;
     // each hopper's reach, at rest, for a pointer to find it by
@@ -414,7 +422,7 @@ void main(){
   gl_FragColor = vec4(mod(p, 256.) / 255., floor(p / 256.) / 255., enc(n));
 }`;
 
-// a ghost door's number where nothing drawn stands in front of it: the scene's own depth, read pixel for pixel
+// a pane's number where nothing drawn stands in front of it: the scene's own depth, read pixel for pixel
 const GHOST_F = `
 uniform sampler2D tDepth;
 uniform vec2 size;
@@ -426,11 +434,21 @@ void main(){
 }`;
 
 const EDGE_F = `
-uniform sampler2D tId, tDepth, tG;
+uniform sampler2D tId, tDepth, tG, tH, tHDepth;
 uniform vec2 px;
-uniform float near, far, cosCrease, zThr, ghost;
+uniform float near, far, cosCrease, zThr, ghost, hide, dash;
+uniform mat4 unview;
 varying vec2 vUv;
 float gid(vec2 uv){ vec2 a = texture2D(tG, uv).rg * 255. + .5; return floor(a.r) + floor(a.g) * 256.; }
+float num(sampler2D t, vec2 uv){ vec4 a = texture2D(t, uv); return floor(a.r * 255. + .5) + mod(floor(a.g * 255. + .5), 128.) * 256.; }
+// a hidden part's edge at uv, where its own pass found one: dashed where the scene shows something else there. The dash
+// runs along the part in the world, so each edge keeps its own rhythm as the model turns
+bool hidden(vec2 uv){
+  float h = num(tH, uv);
+  if (h == 0. || num(tId, uv) == h) return false;
+  vec4 w = unview * vec4(uv * 2. - 1., texture2D(tHDepth, uv).x * 2. - 1., 1.);
+  return fract(dot(w.xyz / w.w, vec3(1.)) / dash) < .58;
+}
 vec3 dec(vec2 e){
   e = e * 2. - 1.;
   vec3 n = vec3(e, 1. - abs(e.x) - abs(e.y));
@@ -460,11 +478,21 @@ void main(){
     if (abs(za - zb) > zThr) { if (fa) ef = 1.; else em = 1.; }
     else if (!fa && dot(na, nb) < cosCrease) em = 1.;
   }`).join("")}
-  if (ghost > 0.) {                                   // a ghost door's outline: only where its number changes
+  if (ghost > 0.) {                                   // a pane's outline: only where its number changes
     float ga = gid(vUv);${[[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([x, y]) => `
     if (gid(vUv + vec2(${x}., ${y}.) * px) != ga) em = 1.;`).join("")}
   }
-  gl_FragColor = vec4(em, ef, 0., 1.);
+  float ed = 0.;
+  if (hide > 0.) {                                    // the hidden parts' own outlines, steps and creases, each owned by
+    float ha = num(tH, vUv), hb, hza, hzb;            // the nearer side, dashed where the scene does not show that side
+    vec3 hna, hnb;
+    hza = near + texture2D(tHDepth, vUv).x * (far - near); hna = dec(texture2D(tH, vUv).ba);${[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([x, y]) => `
+    { vec2 q = vUv + vec2(${x}., ${y}.) * px;
+      hb = num(tH, q); hzb = near + texture2D(tHDepth, q).x * (far - near); hnb = dec(texture2D(tH, q).ba);
+      bool e = ha != hb || (ha != 0. && (abs(hza - hzb) > zThr || dot(hna, hnb) < cosCrease));
+      if (e && hidden(ha == 0. || (hb != 0. && hzb < hza) ? q : vUv)) ed = 1.; }`).join("")}
+  }
+  gl_FragColor = vec4(em, ef, ed, 1.);
 }`;
 
 const REACH = 8;                                // the widest half line, in device pixels, the passes can draw
@@ -474,33 +502,35 @@ uniform vec2 px;
 uniform float reach;
 varying vec2 vUv;
 void main(){
-  float dm = reach + 1., df = reach + 1.;
+  float dm = reach + 1., df = reach + 1., dd = reach + 1.;
   for (int i = -${REACH}; i <= ${REACH}; i++) {
     float d = abs(float(i));
     if (d > reach) continue;
-    vec2 e = texture2D(tE, vUv + vec2(float(i), 0.) * px).rg;
+    vec3 e = texture2D(tE, vUv + vec2(float(i), 0.) * px).rgb;
     if (e.r > .5) dm = min(dm, d);
     if (e.g > .5) df = min(df, d);
+    if (e.b > .5) dd = min(dd, d);
   }
-  gl_FragColor = vec4(dm / 255., df / 255., 0., 1.);
+  gl_FragColor = vec4(dm / 255., df / 255., dd / 255., 1.);
 }`;
 const INK_F = `
 uniform sampler2D tRow, tCol, tId;
 uniform vec2 px;
-uniform float reach, hm, hf, circle;
+uniform float reach, hm, hf, hd, circle;
 uniform vec3 cocoa, cream;
 varying vec2 vUv;
 void main(){
   if (circle > 0.) { vec2 q = vUv * 2. - 1.; if (dot(q, q) > 1.) discard; }
-  float dm = 1e4, df = 1e4;
+  float dm = 1e4, df = 1e4, dd = 1e4;
   for (int j = -${REACH}; j <= ${REACH}; j++) {
     float y = float(j);
     if (abs(y) > reach) continue;
-    vec2 h = texture2D(tRow, vUv + vec2(0., y) * px).rg * 255.;
+    vec3 h = texture2D(tRow, vUv + vec2(0., y) * px).rgb * 255.;
     dm = min(dm, h.r * h.r + y * y);
     df = min(df, h.g * h.g + y * y);
+    dd = min(dd, h.b * h.b + y * y);
   }
-  float ink = max(clamp(hm - sqrt(dm), 0., 1.), clamp(hf - sqrt(df), 0., 1.));
+  float ink = max(max(clamp(hm - sqrt(dm), 0., 1.), clamp(hf - sqrt(df), 0., 1.)), clamp(hd - sqrt(dd), 0., 1.));
   vec4 a = texture2D(tId, vUv);
   vec3 fill = a.r + a.g < .5 / 255. ? cream : texture2D(tCol, vUv).rgb;
   gl_FragColor = vec4(mix(fill, cocoa, ink), 1.);
@@ -527,10 +557,11 @@ export class Painter {
     const sh = (frag, uniforms) => new T.ShaderMaterial({ vertexShader: QUAD_V, fragmentShader: frag, uniforms, depthTest: false, depthWrite: false });
     this.edge = sh(EDGE_F, { tId: { value: null }, tDepth: { value: null }, tG: { value: null }, px: { value: new T.Vector2() },
       near: { value: 0.1 }, far: { value: 60 }, cosCrease: { value: Math.cos((180 - machine.m.crease_deg) * Math.PI / 180) }, zThr: { value: 0.02 },
-      ghost: { value: 0 } });
+      ghost: { value: 0 }, tH: { value: null }, tHDepth: { value: null }, hide: { value: 0 }, dash: { value: 1 },
+      unview: { value: new T.Matrix4() } });
     this.row = sh(ROW_F, { tE: { value: null }, px: { value: new T.Vector2() }, reach: { value: 3 } });
     this.ink = sh(INK_F, { tRow: { value: null }, tCol: { value: null }, tId: { value: null }, px: { value: new T.Vector2() },
-      reach: { value: 3 }, hm: { value: 1.3 }, hf: { value: 0.55 }, circle: { value: 0 },
+      reach: { value: 3 }, hm: { value: 1.3 }, hf: { value: 0.55 }, hd: { value: 0 }, circle: { value: 0 },
       cocoa: { value: new T.Color(machine.m.cocoa) }, cream: { value: new T.Color(machine.m.cream) } });
     this.targets = {};
   }
@@ -549,12 +580,14 @@ export class Painter {
     const T = this.T;
     let s = this.targets[key];
     if (s && s.w === w && s.h === h) return s;
-    if (s) for (const t of [s.col, s.id, s.g, s.e, s.row]) t.dispose();
+    if (s) for (const t of [s.col, s.id, s.g, s.e, s.row, s.h]) { t.dispose(); if (t.depthTexture) t.depthTexture.dispose(); }
     const opt = { minFilter: T.NearestFilter, magFilter: T.NearestFilter, generateMipmaps: false };
     s = { w, h, col: new T.WebGLRenderTarget(w, h, opt), id: new T.WebGLRenderTarget(w, h, opt),
           g: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }),
-          e: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }), row: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }) };
+          e: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }), row: new T.WebGLRenderTarget(w, h, { ...opt, depthBuffer: false }),
+          h: new T.WebGLRenderTarget(w, h, opt) };
     s.id.depthTexture = new T.DepthTexture(w, h);
+    s.h.depthTexture = new T.DepthTexture(w, h);
     this.targets[key] = s;
     return s;
   }
@@ -572,7 +605,7 @@ export class Painter {
     r.setRenderTarget(s.col); r.setClearColor(0xffffff, 1); r.clear(); r.render(scene, camera);
     scene.overrideMaterial = this.idMat;
     r.setRenderTarget(s.id); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
-    // the ghost doors' numbers on their own, behind whatever the scene stands in front of them
+    // the panes' numbers on their own, behind whatever the scene stands in front of them
     const ghost = this.m.ghosts.some((mesh) => mesh.visible);
     if (ghost) {
       const g = this.ghostMat.uniforms, mask = camera.layers.mask;
@@ -580,6 +613,15 @@ export class Painter {
       scene.overrideMaterial = this.ghostMat;
       camera.layers.set(GHOSTS);
       r.setRenderTarget(s.g); r.clear(); r.render(scene, camera);
+      camera.layers.mask = mask;
+    }
+    // the parts behind the doors and the glass on their own, so their edges can be drawn dashed where the scene hides them
+    const hide = this.m.hides.some((mesh) => mesh.visible);
+    if (hide) {
+      const mask = camera.layers.mask;
+      scene.overrideMaterial = this.idMat;
+      camera.layers.set(HIDES);
+      r.setRenderTarget(s.h); r.setClearColor(0x000000, 0); r.clear(); r.render(scene, camera);
       camera.layers.mask = mask;
     }
     scene.overrideMaterial = null;
@@ -591,6 +633,11 @@ export class Painter {
     // when no flat face could make it: the end faces, 73 degrees off the line of sight, step 4.5 pixels' worth across a
     // diagonal. 4 Dec: the whole front at 1512 wide, 6 mm a pixel, filled its end faces in cocoa at a fixed 20 mm.
     this.edge.uniforms.zThr.value = Math.max(0.02, 6 * (camera.right - camera.left) / w);
+    const e = this.edge.uniforms;
+    e.hide.value = hide ? 1 : 0; e.tH.value = s.h.texture; e.tHDepth.value = s.h.depthTexture;
+    e.unview.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).invert();
+    // a dash and its gap together about 12 CSS pixels, the 2D drawing's hidden line at the page's own scale
+    e.dash.value = 12 * dpr * (camera.right - camera.left) / camera.zoom / w;
     pass(this.edge, s.e);
     const hm = line * dpr / 2, hf = food * dpr / 2;
     const reach = Math.min(REACH, Math.ceil(Math.max(hm, hf)) + 1);
@@ -598,7 +645,7 @@ export class Painter {
     pass(this.row, s.row);
     const u = this.ink.uniforms;
     u.tRow.value = s.row.texture; u.tCol.value = s.col.texture; u.tId.value = s.id.texture; u.px.value.copy(px);
-    u.reach.value = reach; u.hm.value = hm; u.hf.value = hf; u.circle.value = circle ? 1 : 0;
+    u.reach.value = reach; u.hm.value = hm; u.hf.value = hf; u.hd.value = hm * 0.75; u.circle.value = circle ? 1 : 0;
     this.quad.material = this.ink;
     r.setRenderTarget(null);
     const H = r.domElement.height / dpr;
@@ -735,7 +782,9 @@ export class Stage {
     key.target.position.copy(c);
     key.castShadow = true;
     const sc = key.shadow.camera;
-    sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 0.1; sc.far = reach * 6;
+    // the far plane past the floor's farthest corner from the key: three reaches to the machine and 4.3 more to a corner.
+    // At six it crossed the floor as a hairline once the street glass widened the view (8 Dec)
+    sc.left = sc.bottom = -reach; sc.right = sc.top = reach; sc.near = 0.1; sc.far = reach * 8;
     key.shadow.mapSize.set(2048, 2048);
     key.shadow.radius = 10;
     key.shadow.blurSamples = 16;
@@ -826,7 +875,7 @@ export class Stage {
     r.setScissorTest(true);
     r.setClearColor(this.cream, 1);
     r.clear();
-    camera.layers.enable(GHOSTS);                      // the ghost doors clear over the machine, out of the contact pass
+    camera.layers.enable(GHOSTS);                      // the panes clear over the machine, out of the contact pass
     r.render(scene, camera);
     camera.layers.disable(GHOSTS);
     const v = this.softMat.uniforms;
@@ -988,35 +1037,36 @@ function filmTaco(m) {
    moves on, a fraction of a second for a topping; this one stays with the cradle, so every landing can be seen. */
 const READ_CSS = `
 .live-read{position:absolute;inset:0;z-index:1;pointer-events:none;--pad:var(--gut,clamp(16px,2.4vw,48px));
+  --pl:calc(var(--pad) + var(--cl,0px));--pr:calc(var(--pad) + var(--cr,0px));
   font-size:clamp(16px,1.05vw,30px);line-height:1.3;color:#3A1515;--mono-f:var(--mono,ui-monospace,Menlo,monospace)}
 .live-read p{margin:0}
 .live-read [hidden]{display:none!important}
 .live-read .rd-lens{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 .live-read .rd-lens circle,.live-read .rd-lens line{fill:none;stroke:#3A1515}
-.live-read .rd-steps{position:absolute;left:var(--pad);top:var(--pad);display:flex;flex-wrap:wrap;gap:.4em 1.4em;
-  list-style:none;margin:0;padding:.7em 1.05em .55em;max-width:calc(100% - 2 * var(--pad) - 20em);box-sizing:border-box;
+.live-read .rd-steps{position:absolute;left:var(--pl);top:var(--pad);display:flex;flex-wrap:wrap;gap:.4em 1.4em;
+  list-style:none;margin:0;padding:.7em 1.05em .55em;max-width:calc(100% - var(--pl) - var(--pr) - 20em);box-sizing:border-box;
   background:#FBF4ED;border-radius:14px;box-shadow:0 0 0 1px #EEE0DE}
 .live-read .rd-steps li{position:relative;color:#8A6A62;white-space:nowrap;font-size:1.15em;padding-bottom:.35em}
 .live-read .rd-steps b{font:500 max(16px,.72em)/1 var(--mono-f);letter-spacing:.04em;margin-right:.5em}
 .live-read .rd-steps .on{color:#3A1515}
 .live-read .rd-steps .on b{color:#BA4618}
 .live-read .rd-steps .on::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:calc(var(--u,0) * 100%);background:#BA4618}
-.live-read .rd-scale{position:absolute;right:var(--pad);top:var(--pad);width:18.5em;box-sizing:border-box;padding:.85em 1.05em .9em;
+.live-read .rd-scale{position:absolute;right:var(--pr);top:var(--pad);width:18.5em;box-sizing:border-box;padding:.85em 1.05em .9em;
   background:#FBF4ED;border-radius:14px;box-shadow:0 0 0 1px #EEE0DE}
 .live-read .rd-head{display:flex;justify-content:space-between;align-items:baseline;gap:1em;padding-bottom:.5em;border-bottom:1px solid #3A1515}
 .live-read .rd-head span{font:500 max(16px,.75em)/1 var(--mono-f);letter-spacing:.08em;text-transform:uppercase;color:#8A6A62;white-space:nowrap}
 .live-read .rd-head b{font:500 1.8em/1 var(--mono-f);font-variant-numeric:tabular-nums;white-space:nowrap}
 .live-read .rd-rows span,.live-read .rd-total span{white-space:nowrap}
 .live-read .rd-rows{list-style:none;margin:.45em 0 0;padding:0}
-.live-read .rd-rows li,.live-read .rd-total{display:grid;grid-template-columns:1fr 3.4em 3.6em;gap:.4em;align-items:baseline;line-height:1.6}
-.live-read .rd-rows b,.live-read .rd-rows i,.live-read .rd-total b{font:400 1em/1.6 var(--mono-f);font-style:normal;text-align:right;
+.live-read .rd-rows li,.live-read .rd-total{display:grid;grid-template-columns:1fr 3.4em 4.6em;gap:.4em;align-items:baseline;line-height:1.6}
+.live-read .rd-rows b,.live-read .rd-rows i,.live-read .rd-total b,.live-read .rd-total i{font:400 1em/1.6 var(--mono-f);font-style:normal;text-align:right;
   font-variant-numeric:tabular-nums;white-space:nowrap}
-.live-read .rd-rows i{font-size:max(16px,.85em);color:#5A3A34}
+.live-read .rd-rows i,.live-read .rd-total i{font-size:max(16px,.85em);color:#5A3A34}
 .live-read .rd-rows .off{color:#8A6A62}
 .live-read .rd-rows .reading b{color:#BA4618}
 .live-read .rd-total{margin-top:.35em;padding-top:.4em;border-top:1px solid #EEE0DE}
 .live-read .rd-total.off{color:#8A6A62}
-.live-read .rd-total.done b{color:#BA4618}
+.live-read .rd-total.done b,.live-read .rd-total.done i{color:#BA4618}
 .live-read .is-run{color:#3A1515}.live-read .is-off{color:#8A6A62}.live-read .is-done{color:#BA4618}
 .live-read .rd-weigh{position:absolute;left:0;top:0;display:flex;align-items:center;will-change:transform}
 .live-read .rd-weigh.left{flex-direction:row-reverse}
@@ -1026,12 +1076,12 @@ const READ_CSS = `
   background:#FBF4ED;box-shadow:0 0 0 1px #EEE0DE;white-space:nowrap}
 .live-read .rd-weigh.reading b{color:#BA4618}
 .live-read.narrow .rd-steps li:not(.on),.live-read.narrow .rd-rows,.live-read.narrow .rd-total{display:none}
-.live-read.narrow .rd-scale{width:auto;right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em))}
-.live-read.narrow .rd-steps{max-width:calc(100% - 2 * var(--pad))}
-.live-read.tight .rd-scale{left:auto;right:var(--pad);top:var(--pad)}
+.live-read.narrow .rd-scale{width:auto;right:auto;left:var(--pl);top:var(--below,calc(var(--pad) + 3em))}
+.live-read.narrow .rd-steps{max-width:calc(100% - var(--pl) - var(--pr))}
+.live-read.tight .rd-scale{left:auto;right:var(--pr);top:var(--pad)}
 .live-read.tight .rd-head{padding-bottom:0;border-bottom:0}
 .live-read.tight .rd-head span{display:none}
-.live-read .rd-drop{position:absolute;right:var(--pad);top:var(--pad);width:18.5em}
+.live-read .rd-drop{position:absolute;right:var(--pr);top:var(--pad);width:18.5em}
 .live-read .rd-size,.live-read .rd-card{box-sizing:border-box;padding:.85em 1.05em .9em;background:#FBF4ED;border-radius:14px;
   box-shadow:0 0 0 1px #EEE0DE}
 .live-read .rd-size{visibility:hidden}
@@ -1046,7 +1096,7 @@ const READ_CSS = `
 .live-read .rd-lines .now b{color:#BA4618}
 .live-read .rd-out{margin-top:.35em;padding-top:.4em;border-top:1px solid #3A1515}
 .live-read .rd-out b,.live-read .rd-out i{color:#BA4618}
-.live-read.narrow .rd-drop{right:auto;left:var(--pad);top:var(--below,calc(var(--pad) + 3em));width:min(18.5em,calc(100% - 2 * var(--pad)))}
+.live-read.narrow .rd-drop{right:auto;left:var(--pl);top:var(--below,calc(var(--pad) + 3em));width:min(18.5em,calc(100% - var(--pl) - var(--pr)))}
 @media print{.live-read{display:none}}`;
 
 function readings(box, mc, film = false, line = false) {
@@ -1088,7 +1138,7 @@ function readings(box, mc, film = false, line = false) {
   lensG.append(ringEl, wire, outline);
   lensSvg.append(lensG);
   lensG.style.display = "none";
-  let lensBox = null;
+  let lensBox = null, clipL = 0;
   root.append(lensSvg, steps, side.box, ...side.more);
   box.append(root);
   // in the box's own pixels, which a transform on the box, such as a page's slow zoom on a slide, does not change
@@ -1113,7 +1163,16 @@ function readings(box, mc, film = false, line = false) {
       // band: the foot of the readings as they stand through the film's drops, the steps and the panel counting one
       // portion; only the drop panel has one
       const band = bare ? st.y1 : side.row ? Math.max(st.y1, sc.y0 + side.row()) : Math.max(st.y1, sc.y1);
-      return { steps: st, scale: sc, band, pad: st.x0, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+      return { steps: st, scale: sc, band, pad: st.x0 - clipL, em, gap: Math.round(Math.max(12, em * 0.6)), narrow: w < 760 };
+    },
+    // the box's own pixels past the window's left and right edges, which the readings keep clear of: a deck's slide
+    // opens at 106% and eases to its size over 9 s, and the scale stood 7 px past a 1512 window's edge as it did
+    // (Jesse, 8 Dec). The machine is left to the zoom, as a picture is.
+    clip(l, r) {
+      clipL = l;
+      const cl = `${l.toFixed(1)}px`, cr = `${r.toFixed(1)}px`;
+      if (root.style.getPropertyValue("--cl") !== cl) root.style.setProperty("--cl", cl);
+      if (root.style.getPropertyValue("--cr") !== cr) root.style.setProperty("--cr", cr);
     },
     // the close view's circle, the ring on the machine where it looks and the line between them, as the film draws them
     lens(c, ring) {
@@ -1142,8 +1201,12 @@ function readings(box, mc, film = false, line = false) {
   };
 }
 
-/* ---- the scale over the turnable model, as readings() has always drawn it: the clock for the whole taco, each
-   portion's grams and the second it settled, what is in the taco, and under the cradle the load cell's own reading */
+/* ---- the scale over the turnable model (Jesse, 8 Dec: "it stil ldoes not have the timer as per fall lioke 23 s for
+   this much weight its just a long counter"): each fall timed on its own, as the film's panel times it. The head's
+   clock starts from nothing as a portion starts to fall and stops as it is in the taco, then starts again for the next.
+   Each row keeps its portion's grams and its own fall time. What is in the taco, and once the taco is out, the whole
+   taco's time. Every second is the time line's, taqueria_line.drop() by way of the motion file, at the film's panel's
+   two places, so one fall reads one number wherever it is shown. Under the cradle, the load cell's own reading. */
 function scalePanel(el, mc, names) {
   const m = mc.m, tl = m.timeline;
   const scale = el("div", "rd-scale");
@@ -1158,15 +1221,21 @@ function scalePanel(el, mc, names) {
     return { li, g, s };
   });
   const total = el("p", "rd-total");
-  const sum = el("b");
-  total.append(el("span", "", "In the taco"), sum, el("i"));
+  const sum = el("b"), whole = el("i");
+  total.append(el("span", "", "In the taco"), sum, whole);
   scale.append(head, rows, total);
   const weigh = el("div", "rd-weigh");
   const reading = el("b");
   weigh.append(el("i"), reading);
   weigh.hidden = true;
   const [c0, c1] = tl.clock;
-  const sec = (s) => `${Math.min(Math.max(s - c0, 0), c1 - c0).toFixed(1)} s`;
+  // each portion's fall, the hopper starting to the portion in the taco, in the scale's own order
+  const falls = m.scale.film_taco.map((k) => {
+    const d = tl.drops.find(([key]) => key === k);
+    if (!d) throw new Error(`no drop for ${k} in the time line`);
+    return { a: d[1], b: d[2] };
+  });
+  const secs = (s) => `${s.toFixed(2)} s`;
   const set = (node, prop, v) => { if (node[prop] !== v) node[prop] = v; };
   const cell = new mc.THREE.Box3(), at = new mc.THREE.Vector3();
   return {
@@ -1174,18 +1243,23 @@ function scalePanel(el, mc, names) {
     more: [weigh],
     update(t, cam, w, h, blocks) {
       const f = m.scale.frames[Math.min(Math.max(Math.round(t * m.fps), 0), m.frames - 1)];
-      const stopped = t >= c1, started = t >= c0;
-      set(clock, "textContent", `${f.clock.toFixed(1)} s`);
-      set(clock, "className", stopped ? "is-done" : started ? "is-run" : "is-off");
+      const stopped = t >= c1;
+      // the fall the head times: the last to start, counting until it is in, then held until the next starts
+      let n = -1;
+      falls.forEach(({ a }, j) => { if (t >= a) n = j; });
+      const now = n >= 0 ? falls[n] : null, falling = !!now && t < now.b;
+      set(clock, "textContent", secs(now ? Math.min(t, now.b) - now.a : 0));
+      set(clock, "className", !now ? "is-off" : falling ? "is-run" : "is-done");
       let grams = 0, any = false, live = false;
-      f.rows.forEach(([, g, settled], n) => {
-        const r = rowEls[n];
+      f.rows.forEach(([, g, settled], j) => {
+        const r = rowEls[j], { a, b } = falls[j], started = t >= a, landed = t >= b;
         if (g !== null) { grams += g; any = true; if (settled === null) live = true; }
-        set(r.li, "className", g === null ? "off" : settled === null ? "reading" : "");
+        set(r.li, "className", !started ? "off" : !landed || settled === null ? "reading" : "");
         set(r.g, "textContent", g === null ? "" : `${Math.round(g)} g`);
-        set(r.s, "textContent", settled === null ? "" : sec(settled));
+        set(r.s, "textContent", started ? secs(Math.min(t, b) - a) : "");
       });
       set(sum, "textContent", `${Math.round(grams)} g`);
+      set(whole, "textContent", stopped ? secs(c1 - c0) : "");
       set(total, "className", `rd-total${stopped ? " done" : any ? "" : " off"}`);
       // the load cell's reading, beside the cradle at the load cell's height, clear of the food falling above it, from
       // the step that brings the first portion until the taco is out: it reads nothing while the first portion falls and
@@ -1357,9 +1431,10 @@ export async function mountLive(box, src, { look = "line", keep = [], film = fal
   let seenAs = "";
   function place() {
     const pad = Math.min(48, Math.max(16, w * 0.024));
+    const b = box.getBoundingClientRect(), sx = b.width / w || 1, sy = b.height / h || 1;
+    if (rd) rd.clip(Math.max(0, -b.left / sx), Math.max(0, (b.right - document.documentElement.clientWidth) / sx));
     geo = rd ? rd.measure(w) : { steps: { x0: pad, y0: 0, x1: pad, y1: 0 }, scale: { x0: w - pad, y0: 0, x1: w - pad, y1: 0 },
       pad, em: 16, gap: 12, narrow: true };
-    const b = box.getBoundingClientRect(), sx = b.width / w || 1, sy = b.height / h || 1;
     seenAs = `${b.width} ${b.height}`;
     geo.furniture = keep.map((e) => e && e.getBoundingClientRect()).filter((r) => r && r.width && r.left < b.right && r.right > b.left
       && r.top < b.bottom && r.bottom > b.top).map((r) => ({ x0: (r.left - b.left) / sx, y0: (r.top - b.top) / sy, x1: (r.right - b.left) / sx, y1: (r.bottom - b.top) / sy }));
